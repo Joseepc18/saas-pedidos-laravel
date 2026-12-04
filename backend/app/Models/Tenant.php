@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug'])]
+#[Fillable(['name', 'slug', 'logo_path'])]
 class Tenant extends Model
 {
     public function users(): HasMany
@@ -22,5 +22,29 @@ class Tenant extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function logoUrl(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        return str_starts_with($this->logo_path, 'http')
+            ? $this->logo_path
+            : url($this->logo_path);
+    }
+
+    /**
+     * @return array{id: int, name: string, slug: string, logo_url: ?string}
+     */
+    public function toPublicArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'logo_url' => $this->logoUrl(),
+        ];
     }
 }

@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->seedTenant(
             slug: 'tienda-norte',
             name: 'Tienda Norte Tech',
+            logoPath: '/images/logos/tienda-norte.svg',
             adminEmail: 'admin@tiendanorte.test',
             adminName: 'Ana Torres',
             products: [
@@ -67,6 +68,7 @@ class DatabaseSeeder extends Seeder
         $this->seedTenant(
             slug: 'tienda-sur',
             name: 'Tienda Sur Móvil',
+            logoPath: '/images/logos/tienda-sur.svg',
             adminEmail: 'admin@tiendasur.test',
             adminName: 'Carlos Mendoza',
             products: [
@@ -123,12 +125,20 @@ class DatabaseSeeder extends Seeder
     private function seedTenant(
         string $slug,
         string $name,
+        string $logoPath,
         string $adminEmail,
         string $adminName,
         array $products,
         array $sampleOrders,
     ): void {
-        $tenant = Tenant::firstOrCreate(['slug' => $slug], ['name' => $name]);
+        $tenant = Tenant::firstOrCreate(
+            ['slug' => $slug],
+            ['name' => $name, 'logo_path' => $logoPath],
+        );
+
+        if (! $tenant->logo_path) {
+            $tenant->update(['logo_path' => $logoPath]);
+        }
 
         User::firstOrCreate(
             ['tenant_id' => $tenant->id, 'email' => $adminEmail],

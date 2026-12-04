@@ -275,9 +275,17 @@ export default function StorefrontView({ slug }) {
       <header className="sticky top-0 z-20 bg-[#111318] text-white border-b border-[#232730]">
         <div className="max-w-[1380px] mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-[6px] bg-[#1D4ED8] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[18px]">storefront</span>
-            </div>
+            {store.tenant.logo_url ? (
+              <img
+                src={store.tenant.logo_url}
+                alt={store.tenant.name}
+                className="w-9 h-9 rounded-[7px] object-cover border border-white/15 bg-white/10 shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-[7px] bg-[#1D4ED8] flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[19px]">storefront</span>
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display font-bold text-base tracking-tight">

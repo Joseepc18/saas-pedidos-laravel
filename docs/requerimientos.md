@@ -139,3 +139,10 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Vista `CustomersView` con búsqueda por nombre o correo y métricas por cliente
 - [x] Modal dual Crear/Editar producto en `CatalogView` con botón `Editar` por producto y vista previa de imagen actual
 - [x] Feature Tests cubriendo edición de productos (incluyendo aislamiento `404` y RBAC `403`) y directorio aislado de clientes
+
+### Fase 11 — Identidad y Logo por Tienda
+- [x] Migración agregando `tenants.logo_path` (ruta relativa o URL `http/https`, opcional)
+- [x] Subida opcional de logo (archivo o URL) durante el registro de tienda (`POST /api/register-tenant`) y actualización desde el panel del dueño (`PUT /api/tenant`)
+- [x] Logos locales de fábrica para `Tienda Norte Tech` y `Tienda Sur Móvil` en `backend/public/images/logos/`
+- [x] Renderizado automático del logo por subdominio en el navbar de la tienda pública, el sidebar y encabezado del panel administrativo
+- [x] Feature Tests validando subida de logo al registrar, exposición pública en `/api/store/{slug}`, actualización vía `/api/tenant` y bloqueo RBAC `403` para clientes

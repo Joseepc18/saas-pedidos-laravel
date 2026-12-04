@@ -14,6 +14,10 @@ export default function LoginView({ expectedSlug = null, onLoginSuccess }) {
     password: '',
   })
   const [slugTouched, setSlugTouched] = useState(false)
+  const [logoMode, setLogoMode] = useState('file')
+  const [logoFile, setLogoFile] = useState(null)
+  const [logoUrlInput, setLogoUrlInput] = useState('')
+  const [logoPreview, setLogoPreview] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [health, setHealth] = useState(null)
@@ -39,12 +43,33 @@ export default function LoginView({ expectedSlug = null, onLoginSuccess }) {
     }
   }
 
+  function handleLogoFileChange(e) {
+    const file = e.target.files?.[0] || null
+    setLogoFile(file)
+    if (logoPreview && logoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(logoPreview)
+    }
+    setLogoPreview(file ? URL.createObjectURL(file) : '')
+  }
+
   async function handleRegisterSubmit(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const data = await api.registerTenant(registerForm)
+      const formData = new FormData()
+      formData.append('store_name', registerForm.store_name.trim())
+      formData.append('slug', registerForm.slug.trim())
+      formData.append('name', registerForm.name.trim())
+      formData.append('email', registerForm.email.trim())
+      formData.append('password', registerForm.password)
+      if (logoMode === 'file' && logoFile) {
+        formData.append('logo', logoFile)
+      } else if (logoMode === 'url' && logoUrlInput.trim()) {
+        formData.append('logo_url', logoUrlInput.trim())
+      }
+
+      const data = await api.registerTenant(formData)
       onLoginSuccess(data)
     } catch (err) {
       setError(err.message || 'No se pudo registrar la tienda.')
@@ -377,6 +402,73 @@ export default function LoginView({ expectedSlug = null, onLoginSuccess }) {
                     placeholder="dueno@computron.test"
                     className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
                   />
+                </div>
+
+                {/* Optional Store Logo */}
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium uppercase tracking-wider text-zinc-600">
+                      Logo de la tienda (opcional)
+                    </label>
+                    <div className="inline-flex p-0.5 rounded-[5px] bg-[#F7F7F4] border border-[#E4E4DF] text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setLogoMode('file')}
+                        className={`px-2 py-0.5 rounded-[4px] font-medium cursor-pointer ${
+                          logoMode === 'file'
+                            ? 'bg-white text-[#111318] shadow-xs'
+                            : 'text-[#5C606A]'
+                        }`}
+                      >
+                        Archivo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogoMode('url')}
+                        className={`px-2 py-0.5 rounded-[4px] font-medium cursor-pointer ${
+                          logoMode === 'url'
+                            ? 'bg-white text-[#111318] shadow-xs'
+                            : 'text-[#5C606A]'
+                        }`}
+                      >
+                        URL
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-[8px] border border-[#E4E4DF] bg-[#F7F7F4] flex items-center justify-center overflow-hidden shrink-0">
+                      {(logoMode === 'file' && logoPreview) ||
+                      (logoMode === 'url' && logoUrlInput.trim().startsWith('http')) ? (
+                        <img
+                          src={logoMode === 'file' ? logoPreview : logoUrlInput.trim()}
+                          alt="Vista previa logo"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="material-symbols-outlined text-[20px] text-zinc-400">
+                          storefront
+                        </span>
+                      )}
+                    </div>
+
+                    {logoMode === 'file' ? (
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleLogoFileChange}
+                        className="w-full text-xs text-zinc-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-[5px] file:border file:border-[#E4E4DF] file:bg-[#F7F7F4] file:text-xs file:font-medium file:text-[#111318] cursor-pointer"
+                      />
+                    ) : (
+                      <input
+                        type="url"
+                        value={logoUrlInput}
+                        onChange={(e) => setLogoUrlInput(e.target.value)}
+                        placeholder="https://ejemplo.com/logo.png"
+                        className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    )}
+                  </div>
                 </div>
 
                 <button

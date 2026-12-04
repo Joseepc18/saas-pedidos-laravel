@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterTenantRequest;
+use App\Http\Requests\Tenant\UpdateTenantRequest;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Tenant;
@@ -14,17 +15,27 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
     public function registerTenant(RegisterTenantRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $logoPath = null;
 
-        [$tenant, $user] = DB::transaction(function () use ($data): array {
+        if ($request->hasFile('logo')) {
+            $stored = $request->file('logo')->store('logos', 'public');
+            $logoPath = '/storage/'.$stored;
+        } elseif (! empty($data['logo_url'])) {
+            $logoPath = trim((string) $data['logo_url']);
+        }
+
+        [$tenant, $user] = DB::transaction(function () use ($data, $logoPath): array {
             $tenant = Tenant::create([
                 'name' => $data['store_name'],
                 'slug' => $data['slug'],
+                'logo_path' => $logoPath,
             ]);
 
             $user = User::create([
@@ -49,11 +60,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
             ],
-            'tenant' => [
-                'id' => $tenant->id,
-                'name' => $tenant->name,
-                'slug' => $tenant->slug,
-            ],
+            'tenant' => $tenant->toPublicArray(),
         ], 201);
     }
 
@@ -107,11 +114,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
             ],
-            'tenant' => [
-                'id' => $user->tenant->id,
-                'name' => $user->tenant->name,
-                'slug' => $user->tenant->slug,
-            ],
+            'tenant' => $user->tenant->toPublicArray(),
         ]);
     }
 
@@ -127,15 +130,44 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
             ],
-            'tenant' => [
-                'id' => $tenant->id,
-                'name' => $tenant->name,
-                'slug' => $tenant->slug,
-            ],
+            'tenant' => $tenant->toPublicArray(),
             'summary' => [
                 'products_count' => Product::count(),
                 'orders_count' => Order::count(),
             ],
+        ]);
+    }
+
+    public function updateTenant(UpdateTenantRequest $request, TenantManager $tenantManager): JsonResponse
+    {
+        $tenant = $tenantManager->tenant();
+        $data = $request->validated();
+        $updates = [
+            'name' => trim($data['name']),
+        ];
+
+        $deleteOldLocalLogo = function () use ($tenant): void {
+            if ($tenant->logo_path && str_starts_with($tenant->logo_path, '/storage/')) {
+                Storage::disk('public')->delete(str_replace('/storage/', '', $tenant->logo_path));
+            }
+        };
+
+        if ($request->hasFile('logo')) {
+            $deleteOldLocalLogo();
+            $stored = $request->file('logo')->store('logos', 'public');
+            $updates['logo_path'] = '/storage/'.$stored;
+        } elseif (! empty($data['logo_url'])) {
+            $deleteOldLocalLogo();
+            $updates['logo_path'] = trim((string) $data['logo_url']);
+        } elseif (! empty($data['remove_logo'])) {
+            $deleteOldLocalLogo();
+            $updates['logo_path'] = null;
+        }
+
+        $tenant->update($updates);
+
+        return response()->json([
+            'tenant' => $tenant->fresh()->toPublicArray(),
         ]);
     }
 

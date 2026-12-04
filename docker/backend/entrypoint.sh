@@ -17,6 +17,7 @@ if ! grep -q "^APP_KEY=base64:" .env; then
 fi
 
 echo "Ejecutando migraciones y carga inicial (seed)..."
+php artisan storage:link --no-interaction || true
 php artisan migrate --seed --force --no-interaction
 
 exec "$@"

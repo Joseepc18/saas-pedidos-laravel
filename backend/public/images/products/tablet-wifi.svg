@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="400" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="tab" x1="88" y1="40" x2="312" y2="215" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#bg)"/>
+  <ellipse cx="200" cy="222" rx="120" ry="10" fill="#0F172A" fill-opacity="0.12"/>
+  <rect x="86" y="38" width="228" height="176" rx="16" fill="#111318"/>
+  <rect x="96" y="48" width="208" height="156" rx="8" fill="url(#tab)"/>
+  <rect x="114" y="66" width="76" height="54" rx="6" fill="#FFFFFF" fill-opacity="0.14"/>
+  <rect x="202" y="66" width="84" height="54" rx="6" fill="#38BDF8" fill-opacity="0.22"/>
+  <rect x="114" y="130" width="172" height="56" rx="6" fill="#FFFFFF" fill-opacity="0.09"/>
+  <circle cx="91" cy="126" r="2.2" fill="#475569"/>
+</svg>

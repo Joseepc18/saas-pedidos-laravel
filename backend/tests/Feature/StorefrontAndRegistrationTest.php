@@ -8,8 +8,10 @@ use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StorefrontAndRegistrationTest extends TestCase
@@ -229,5 +231,52 @@ class StorefrontAndRegistrationTest extends TestCase
             'password' => 'password',
             'slug' => 'tienda-sur',
         ])->assertStatus(403);
+    }
+
+    public function test_owner_can_upload_product_image_and_rejects_invalid_files(): void
+    {
+        Storage::fake('public');
+
+        $tenant = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
+        $owner = User::create([
+            'tenant_id' => $tenant->id,
+            'role' => 'owner',
+            'name' => 'Ana Torres',
+            'email' => 'admin@tiendanorte.test',
+            'password' => Hash::make('password'),
+        ]);
+
+        $token = $owner->createToken('owner')->plainTextToken;
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $validImage = UploadedFile::fake()->createWithContent('laptop.png', $tinyPng);
+
+        $created = $this->withToken($token)
+            ->post('/api/products', [
+                'name' => 'Laptop Foto',
+                'sku' => 'TN-IMG-001',
+                'price' => 999.99,
+                'stock' => 4,
+                'image' => $validImage,
+            ], ['Accept' => 'application/json']);
+
+        $created->assertCreated();
+        $imageUrl = (string) $created->json('data.image_url');
+        $this->assertStringContainsString('/storage/products/', $imageUrl);
+
+        $storedRelativePath = str_replace('/storage/', '', (string) Product::first()->image_path);
+        Storage::disk('public')->assertExists($storedRelativePath);
+
+        // Archivo que no es imagen debe rechazarse con 422
+        $invalidFile = UploadedFile::fake()->createWithContent('malware.txt', 'not-an-image');
+        $this->withToken($token)
+            ->post('/api/products', [
+                'name' => 'Producto Inválido',
+                'sku' => 'TN-IMG-002',
+                'price' => 50,
+                'stock' => 1,
+                'image' => $invalidFile,
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['image']);
     }
 }

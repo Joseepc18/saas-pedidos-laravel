@@ -292,14 +292,13 @@ function AdminApp({ expectedSlug }) {
               updatingOrderId={updatingOrderId}
               onRefresh={loadWorkspaceData}
               onTransitionStatus={handleTransitionStatus}
-              onGoNewOrder={() => setActiveTab('catalog')}
+              onCreateOrder={handleCreateOrder}
             />
           )}
           {activeTab === 'catalog' && (
             <CatalogView
               products={products}
               searchQuery={searchQuery}
-              onCreateOrder={handleCreateOrder}
               onCreateProduct={handleCreateProduct}
               onUpdateProduct={handleUpdateProduct}
             />

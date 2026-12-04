@@ -83,12 +83,12 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Respuestas JSON consistentes para errores `401`, `403`, `404` y `422`
 
 ### Fase 4 — Flujo transaccional, Máquina de estados e Inyección de Dependencias
-- [ ] Enum `App\Enums\OrderStatus` (`pendiente`, `pagado`, `procesando`, `enviado`, `cancelado`) con validación de transiciones permitidas
-- [ ] Servicio `App\Services\OrderService` inyectado por el Service Container
-- [ ] Creación de pedido dentro de `DB::transaction` con `lockForUpdate()` sobre productos y descuento de stock
-- [ ] Cambio de estado validado contra `OrderStatus`; cancelación restaura stock dentro de `DB::transaction`
-- [ ] Form Requests (`StoreOrderRequest`, `UpdateOrderStatusRequest`, `StoreProductRequest`) y API Resources (`OrderResource`, `ProductResource`)
-- [ ] Controladores RESTful (`ProductController`, `OrderController`) conectados en `routes/api.php`
+- [x] Enum `App\Enums\OrderStatus` (`pendiente`, `pagado`, `procesando`, `enviado`, `cancelado`) con validación de transiciones permitidas
+- [x] Servicio `App\Services\OrderService` inyectado por el Service Container
+- [x] Creación de pedido dentro de `DB::transaction` con `lockForUpdate()` sobre productos y descuento de stock
+- [x] Cambio de estado validado contra `OrderStatus`; cancelación restaura stock dentro de `DB::transaction`
+- [x] Form Requests (`StoreOrderRequest`, `UpdateOrderStatusRequest`, `StoreProductRequest`) y API Resources (`OrderResource`, `ProductResource`)
+- [x] Controladores RESTful (`ProductController`, `OrderController`) conectados en `routes/api.php`
 
 ### Fase 5 — Background Jobs y Colas
 - [ ] Job `App\Jobs\SendOrderNotificationJob` implementando `ShouldQueue`

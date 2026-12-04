@@ -41,7 +41,17 @@ class StoreProductRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'name.required' => 'El nombre del producto es obligatorio.',
+            'sku.required' => 'El SKU es obligatorio.',
+            'sku.unique' => 'Ya existe un producto con ese SKU en tu tienda.',
+            'price.required' => 'El precio es obligatorio.',
+            'price.numeric' => 'El precio debe ser un valor numérico válido.',
+            'price.min' => 'El precio debe ser mayor a $0.00.',
+            'stock.required' => 'El stock inicial es obligatorio.',
+            'stock.integer' => 'El stock debe ser un número entero.',
+            'stock.min' => 'El stock no puede ser negativo.',
             'image.image' => 'El archivo debe ser una imagen válida (JPG, PNG o WebP).',
+            'image.mimes' => 'La imagen debe estar en formato JPG, PNG o WebP.',
             'image.max' => 'La imagen no puede superar los 2 MB.',
             'image_url.url' => 'Ingresa una URL válida que empiece con http:// o https://.',
         ];

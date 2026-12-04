@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'array' => 'El campo :attribute debe ser una lista válida.',
+    'email' => 'El campo :attribute debe ser un correo electrónico válido.',
+    'image' => 'El campo :attribute debe ser una imagen válida.',
+    'in' => 'El valor seleccionado para :attribute no es válido.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'max' => [
+        'array' => 'El campo :attribute no debe tener más de :max elementos.',
+        'file' => 'El archivo :attribute no debe superar los :max kilobytes.',
+        'numeric' => 'El campo :attribute no debe ser mayor que :max.',
+        'string' => 'El campo :attribute no debe superar los :max caracteres.',
+    ],
+    'mimes' => 'El campo :attribute debe ser un archivo de tipo: :values.',
+    'min' => [
+        'array' => 'El campo :attribute debe tener al menos :min elemento(s).',
+        'file' => 'El archivo :attribute debe pesar al menos :min kilobytes.',
+        'numeric' => 'El campo :attribute debe ser al menos :min.',
+        'string' => 'El campo :attribute debe tener al menos :min caracteres.',
+    ],
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'regex' => 'El formato de :attribute no es válido.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => 'El campo :attribute debe ser texto válido.',
+    'unique' => 'El valor de :attribute ya está en uso.',
+    'url' => 'El campo :attribute debe ser una URL válida.',
+
+    'attributes' => [
+        'name' => 'nombre',
+        'email' => 'correo electrónico',
+        'password' => 'contraseña',
+        'store_name' => 'nombre de la tienda',
+        'slug' => 'subdominio',
+        'sku' => 'SKU',
+        'price' => 'precio',
+        'stock' => 'stock',
+        'image' => 'imagen',
+        'image_url' => 'URL de imagen',
+        'customer_name' => 'nombre del cliente',
+        'items' => 'productos',
+        'payment_method' => 'método de pago',
+        'card_number' => 'número de tarjeta',
+        'status' => 'estado',
+    ],
+];

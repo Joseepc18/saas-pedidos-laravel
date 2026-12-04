@@ -61,6 +61,8 @@ export const api = {
   health: () => request('/health', { token: '' }),
   login: (email, password) =>
     request('/login', { method: 'POST', body: { email, password }, token: '' }),
+  registerTenant: (data) =>
+    request('/register-tenant', { method: 'POST', body: data, token: '' }),
   logout: () => request('/logout', { method: 'POST' }),
   me: () => request('/me'),
   getProducts: () => request('/products'),
@@ -70,6 +72,18 @@ export const api = {
   createOrder: (data) => request('/orders', { method: 'POST', body: data }),
   updateOrderStatus: (id, status) =>
     request(`/orders/${id}/status`, { method: 'PUT', body: { status } }),
+  getStorefront: (slug) => request(`/store/${encodeURIComponent(slug)}`, { token: '' }),
+  placeStorefrontOrder: (slug, data) =>
+    request(`/store/${encodeURIComponent(slug)}/orders`, {
+      method: 'POST',
+      body: data,
+      token: '',
+    }),
+  trackStorefrontOrders: (slug, email) =>
+    request(
+      `/store/${encodeURIComponent(slug)}/orders?email=${encodeURIComponent(email)}`,
+      { token: '' },
+    ),
 }
 
 export function formatCurrency(value) {

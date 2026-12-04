@@ -48,7 +48,9 @@ docker compose up -d --build
 
 Al iniciar, el contenedor `backend` configura `.env`, instala dependencias si faltan y ejecuta automáticamente `php artisan migrate --seed --force` sobre PostgreSQL.
 
-- **Frontend (React):** `http://localhost:5173`
+- **Panel central (Dueño / Registro de tiendas):** `http://localhost:5173`
+- **Tienda pública Tienda Norte (Clientes):** `http://tienda-norte.localhost:5173`
+- **Tienda pública Tienda Sur (Clientes):** `http://tienda-sur.localhost:5173`
 - **Backend API (Laravel):** `http://localhost:8000/api`
 - **pgAdmin 4 (PostgreSQL):** `http://localhost:5050` *(servidor preconfigurado `SaaS Pedidos (PostgreSQL 16)`, contraseña BD: `secret`)*
 
@@ -68,10 +70,16 @@ docker compose down -v && docker compose up -d
 
 ## Credenciales de demostración (Seeder)
 
-| Tenant | Catálogo inicial | Correo | Contraseña |
-|---|---|---|---|
-| Tienda Norte Tech (`tienda_norte`) | Laptops, monitores, teclados, mouses, impresoras | `admin@tiendanorte.test` | `password` |
-| Tienda Sur Móvil (`tienda_sur`) | Smartphones, tablets, audífonos, cargadores, smartwatches | `admin@tiendasur.test` | `password` |
+| Tenant | Subdominio | Catálogo inicial | Correo | Contraseña |
+|---|---|---|---|---|
+| Tienda Norte Tech | `tienda-norte.localhost:5173` | Laptops, monitores, teclados, mouses, impresoras | `admin@tiendanorte.test` | `password` |
+| Tienda Sur Móvil | `tienda-sur.localhost:5173` | Smartphones, tablets, audífonos, cargadores, smartwatches | `admin@tiendasur.test` | `password` |
+
+### Pago simulado en la tienda pública
+
+- **Tarjeta aprobada:** cualquier número de 16 dígitos (ej. `4242 4242 4242 4242`) → crea el pedido en estado `pagado` con referencia `PAY-XXXXXXXX` y descuenta stock.
+- **Tarjeta rechazada:** terminada en `0000` (ej. `4242 4242 4242 0000`) → devuelve `422` sin crear pedido ni descontar stock.
+- **Pago contra entrega:** crea el pedido en estado `pendiente`.
 
 ## Pruebas automatizadas
 

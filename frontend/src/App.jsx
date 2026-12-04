@@ -4,8 +4,19 @@ import LoginView from './components/LoginView'
 import Sidebar from './components/Sidebar'
 import OrdersView from './components/OrdersView'
 import CatalogView from './components/CatalogView'
+import StorefrontView from './components/StorefrontView'
+import { getSubdomainSlug } from './utils/tenantHost'
 
 export default function App() {
+  const subdomainSlug = getSubdomainSlug()
+  if (subdomainSlug) {
+    return <StorefrontView slug={subdomainSlug} />
+  }
+
+  return <AdminApp />
+}
+
+function AdminApp() {
   const [session, setSession] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [activeTab, setActiveTab] = useState('orders')

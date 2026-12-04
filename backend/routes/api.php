@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\StorefrontController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +25,16 @@ Route::get('/health', function () {
 });
 
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register-tenant', [AuthController::class, 'registerTenant']);
 
+// Tienda pública por subdominio / slug para clientes finales
+Route::prefix('/store/{slug}')->middleware('tenant.public')->group(function () {
+    Route::get('/', [StorefrontController::class, 'show']);
+    Route::post('/orders', [StorefrontController::class, 'placeOrder']);
+    Route::get('/orders', [StorefrontController::class, 'trackOrders']);
+});
+
+// Panel administrativo del dueño/operador de tienda
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 

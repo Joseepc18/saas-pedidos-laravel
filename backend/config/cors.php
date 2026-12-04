@@ -10,7 +10,10 @@ return [
         'http://127.0.0.1:5173',
     ]),
 
-    'allowed_origins_patterns' => [],
+    'allowed_origins_patterns' => [
+        '/^http:\/\/([a-z0-9-]+\.)?localhost:5173$/',
+        '/^http:\/\/([a-z0-9-]+\.)?127\.0\.0\.1:5173$/',
+    ],
 
     'allowed_headers' => ['*'],
 

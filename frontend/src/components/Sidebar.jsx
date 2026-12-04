@@ -1,3 +1,5 @@
+import { getStorefrontUrl } from '../utils/tenantHost'
+
 export default function Sidebar({
   tenant,
   user,
@@ -27,7 +29,7 @@ export default function Sidebar({
           </div>
 
           {/* Active Tenant Isolation Card */}
-          <div className="p-3 rounded-[8px] bg-white/[0.04] border border-white/10 space-y-2">
+          <div className="p-3 rounded-[8px] bg-white/[0.04] border border-white/10 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
@@ -41,10 +43,21 @@ export default function Sidebar({
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] text-blue-300 truncate">
-                {tenant?.slug}
+                {tenant?.slug}.localhost
               </span>
-              <span className="text-[10px] text-zinc-400 shrink-0">Datos aislados</span>
+              <span className="text-[10px] text-zinc-400 shrink-0">Aislado</span>
             </div>
+            {tenant?.slug && (
+              <a
+                href={getStorefrontUrl(tenant.slug)}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-[5px] bg-[#1D4ED8]/20 hover:bg-[#1D4ED8]/35 border border-[#1D4ED8]/40 text-[11px] font-medium text-blue-200 transition-colors"
+              >
+                <span>Abrir tienda pública</span>
+                <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+              </a>
+            )}
           </div>
 
           {/* Navigation */}

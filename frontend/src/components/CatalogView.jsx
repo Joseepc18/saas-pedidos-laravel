@@ -19,6 +19,8 @@ export default function CatalogView({
     price: '',
     stock: '10',
   })
+  const [imageFile, setImageFile] = useState(null)
+  const [imagePreview, setImagePreview] = useState('')
   const [savingProduct, setSavingProduct] = useState(false)
   const [productError, setProductError] = useState('')
 
@@ -110,18 +112,34 @@ export default function CatalogView({
     }
   }
 
+  function handleImageChange(e) {
+    const file = e.target.files?.[0] || null
+    setImageFile(file)
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview)
+    }
+    setImagePreview(file ? URL.createObjectURL(file) : '')
+  }
+
   async function handleSaveProduct(e) {
     e.preventDefault()
     setProductError('')
     setSavingProduct(true)
     try {
-      await onCreateProduct({
-        name: productForm.name.trim(),
-        sku: productForm.sku.trim().toUpperCase(),
-        price: Number(productForm.price),
-        stock: Number(productForm.stock),
-      })
+      const formData = new FormData()
+      formData.append('name', productForm.name.trim())
+      formData.append('sku', productForm.sku.trim().toUpperCase())
+      formData.append('price', String(Number(productForm.price)))
+      formData.append('stock', String(Number(productForm.stock)))
+      if (imageFile) {
+        formData.append('image', imageFile)
+      }
+
+      await onCreateProduct(formData)
       setProductForm({ name: '', sku: '', price: '', stock: '10' })
+      if (imagePreview) URL.revokeObjectURL(imagePreview)
+      setImageFile(null)
+      setImagePreview('')
       setShowProductModal(false)
     } catch (err) {
       setProductError(err.message || 'No se pudo crear el producto.')
@@ -209,7 +227,22 @@ export default function CatalogView({
                         {product.sku}
                       </td>
                       <td className="py-3.5 px-4 font-medium text-[#111318]">
-                        {product.name}
+                        <div className="flex items-center gap-3">
+                          {product.image_url ? (
+                            <img
+                              src={product.image_url}
+                              alt={product.name}
+                              className="w-11 h-8 rounded-[5px] object-cover border border-[#E4E4DF] bg-[#F7F7F4] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-8 rounded-[5px] border border-[#E4E4DF] bg-[#F7F7F4] flex items-center justify-center text-[#5C606A] shrink-0">
+                              <span className="material-symbols-outlined text-[16px]">
+                                devices
+                              </span>
+                            </div>
+                          )}
+                          <span>{product.name}</span>
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 font-display font-semibold text-[#111318] text-right tabular-nums whitespace-nowrap">
                         {formatCurrency(product.price)}
@@ -506,6 +539,27 @@ export default function CatalogView({
                     className="w-full px-3 py-2 text-sm font-mono border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C606A] mb-1">
+                  Imagen del producto (opcional · JPG, PNG o WebP, máx. 2 MB)
+                </label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleImageChange}
+                  className="w-full text-xs text-[#5C606A] file:mr-3 file:py-1.5 file:px-3 file:rounded-[5px] file:border file:border-[#E4E4DF] file:bg-[#F7F7F4] file:text-xs file:font-medium file:text-[#111318] hover:file:bg-blue-50 cursor-pointer"
+                />
+                {imagePreview && (
+                  <div className="mt-2.5 rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
+                    <img
+                      src={imagePreview}
+                      alt="Vista previa"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

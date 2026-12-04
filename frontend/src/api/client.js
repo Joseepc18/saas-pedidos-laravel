@@ -39,7 +39,9 @@ async function request(path, { method = 'GET', body, token } = {}) {
     Accept: 'application/json',
   }
 
-  if (body !== undefined) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+
+  if (body !== undefined && !isFormData) {
     headers['Content-Type'] = 'application/json'
   }
 
@@ -51,7 +53,12 @@ async function request(path, { method = 'GET', body, token } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body:
+      body === undefined
+        ? undefined
+        : isFormData
+          ? body
+          : JSON.stringify(body),
   })
 
   const payload = await response.json().catch(() => ({}))

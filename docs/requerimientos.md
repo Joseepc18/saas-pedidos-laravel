@@ -123,3 +123,10 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Eliminación total de exposición de datos de terceros (`customers` removido de `GET /api/store/{slug}`), sin atajos demo ni accesos al panel del dueño desde la tienda pública
 - [x] Pedidos de cliente asociados a `customer_id`: cada cliente solo ve sus propios pedidos en `GET /api/store/{slug}/my-orders`
 - [x] Suite de pruebas de seguridad verificando RBAC (`403`), aislamiento entre clientes de la misma tienda, aislamiento entre tiendas y registro de mismo correo en distintos tenants
+
+### Fase 9 — Imágenes de Productos y Almacenamiento Público
+- [x] Migración agregando `products.image_path` (solo ruta relativa en PostgreSQL, nunca binarios)
+- [x] Subida validada de imágenes (`JPG`, `PNG`, `WebP`, máx. 2 MB) vía `Storage::disk('public')` + `php artisan storage:link` automático en `entrypoint.sh`
+- [x] 10 imágenes locales de catálogo en `backend/public/images/products/` integradas en `DatabaseSeeder` (100% offline y reproducibles)
+- [x] Selector de imagen con vista previa en el modal de nuevo producto, miniaturas en el catálogo del dueño y tarjetas visuales en la tienda pública React
+- [x] Feature Tests validando subida real (`Storage::fake('public')`) y rechazo `422` de archivos no válidos

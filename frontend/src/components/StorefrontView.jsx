@@ -406,39 +406,55 @@ export default function StorefrontView({ slug }) {
                     return (
                       <article
                         key={product.id}
-                        className="bg-white border border-[#E4E4DF] rounded-[8px] p-5 flex flex-col justify-between gap-4 hover:border-[#1D4ED8]/60 transition-colors"
+                        className="bg-white border border-[#E4E4DF] rounded-[8px] overflow-hidden flex flex-col justify-between hover:border-[#1D4ED8]/60 transition-colors"
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] text-[#5C606A] bg-[#F7F7F4] border border-[#E4E4DF] px-2 py-0.5 rounded">
-                              {product.sku}
+                        <div className="aspect-[16/10] w-full bg-[#F1F5F9] border-b border-[#E4E4DF] flex items-center justify-center overflow-hidden">
+                          {product.image_url ? (
+                            <img
+                              src={product.image_url}
+                              alt={product.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="material-symbols-outlined text-[42px] text-slate-400">
+                              devices
                             </span>
-                            <span
-                              className={`text-[11px] font-medium px-2 py-0.5 rounded border ${badgeStyle}`}
-                            >
-                              {stock === 0 ? 'Agotado' : `${stock} disponibles`}
-                            </span>
-                          </div>
-                          <h2 className="font-display font-semibold text-base text-[#111318]">
-                            {product.name}
-                          </h2>
+                          )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-3 border-t border-[#E4E4DF]">
-                          <span className="font-display font-bold text-xl tabular-nums text-[#111318]">
-                            {formatCurrency(product.price)}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={stock === 0}
-                            onClick={() => addToCart(product)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[6px] bg-[#111318] hover:bg-[#1D4ED8] disabled:opacity-40 text-white text-xs font-medium transition-colors cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">
-                              add_shopping_cart
+                        <div className="p-4 flex flex-col justify-between gap-4 flex-1">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[11px] text-[#5C606A] bg-[#F7F7F4] border border-[#E4E4DF] px-2 py-0.5 rounded">
+                                {product.sku}
+                              </span>
+                              <span
+                                className={`text-[11px] font-medium px-2 py-0.5 rounded border ${badgeStyle}`}
+                              >
+                                {stock === 0 ? 'Agotado' : `${stock} disponibles`}
+                              </span>
+                            </div>
+                            <h2 className="font-display font-semibold text-base text-[#111318]">
+                              {product.name}
+                            </h2>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-3 border-t border-[#E4E4DF]">
+                            <span className="font-display font-bold text-xl tabular-nums text-[#111318]">
+                              {formatCurrency(product.price)}
                             </span>
-                            <span>Agregar</span>
-                          </button>
+                            <button
+                              type="button"
+                              disabled={stock === 0}
+                              onClick={() => addToCart(product)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[6px] bg-[#111318] hover:bg-[#1D4ED8] disabled:opacity-40 text-white text-xs font-medium transition-colors cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">
+                                add_shopping_cart
+                              </span>
+                              <span>Agregar</span>
+                            </button>
+                          </div>
                         </div>
                       </article>
                     )

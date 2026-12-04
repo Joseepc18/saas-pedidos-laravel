@@ -91,10 +91,10 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Controladores RESTful (`ProductController`, `OrderController`) conectados en `routes/api.php`
 
 ### Fase 5 — Background Jobs y Colas
-- [ ] Job `App\Jobs\SendOrderNotificationJob` implementando `ShouldQueue`
-- [ ] Configuración `QUEUE_CONNECTION=database` usando la tabla `jobs` en PostgreSQL
-- [ ] Despacho del Job al confirmar la transacción (`afterCommit()`)
-- [ ] Servicio `queue` corriendo `php artisan queue:work` en Docker, registrando en log y actualizando `orders.notified_at`
+- [x] Job `App\Jobs\SendOrderNotificationJob` implementando `ShouldQueue`
+- [x] Configuración `QUEUE_CONNECTION=database` usando la tabla `jobs` en PostgreSQL
+- [x] Despacho del Job al confirmar la transacción (`afterCommit()`)
+- [x] Servicio `queue` corriendo `php artisan queue:work` en Docker, registrando en log y actualizando `orders.notified_at`
 
 ### Fase 6 — Frontend SPA (React) y Pruebas
 - [ ] Cliente HTTP en `frontend/src/api/` enviando `Authorization: Bearer <token>` y JSON

@@ -218,13 +218,13 @@ export default function OrdersView({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E4E4DF] bg-[#F7F7F4] text-[11px] font-mono font-medium text-[#5C606A] uppercase tracking-wider">
-                  <th className="py-3 px-4">ID</th>
-                  <th className="py-3 px-4">Cliente</th>
-                  <th className="py-3 px-4">Productos</th>
-                  <th className="py-3 px-4 text-right">Total</th>
-                  <th className="py-3 px-4">Estado</th>
-                  <th className="py-3 px-4">Cola / Notif.</th>
-                  <th className="py-3 px-4 text-right">Acciones</th>
+                  <th className="py-3 px-3">ID</th>
+                  <th className="py-3 px-3">Cliente</th>
+                  <th className="py-3 px-3">Productos</th>
+                  <th className="py-3 px-3 text-right">Total</th>
+                  <th className="py-3 px-3">Estado</th>
+                  <th className="py-3 px-3">Notif.</th>
+                  <th className="py-3 px-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E4DF] text-sm">
@@ -255,32 +255,32 @@ export default function OrdersView({
                         }`}
                       >
                         <td
-                          className={`py-3.5 px-4 font-mono font-semibold whitespace-nowrap ${
+                          className={`py-3 px-3 font-mono font-semibold whitespace-nowrap ${
                             isSelected ? 'text-[#1D4ED8]' : 'text-[#111318]'
                           }`}
                         >
                           {formatOrderCode(order.id)}
                         </td>
-                        <td className="py-3.5 px-4 font-medium text-[#111318] whitespace-nowrap">
+                        <td className="py-3 px-3 font-medium text-[#111318] whitespace-nowrap">
                           {order.customer_name}
                         </td>
                         <td
-                          className="py-3.5 px-4 text-xs text-[#5C606A] max-w-[210px] truncate"
+                          className="py-3 px-3 text-xs text-[#5C606A] max-w-[165px] truncate"
                           title={itemsSummary}
                         >
                           {itemsSummary || '—'}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-mono font-medium tabular-nums text-[#111318] whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono font-medium tabular-nums text-[#111318] whitespace-nowrap">
                           {formatCurrency(order.total)}
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${meta.badge}`}
                           >
                             {meta.label}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           {order.notified_at ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <span className="material-symbols-outlined text-[14px]">
@@ -298,7 +298,7 @@ export default function OrdersView({
                           )}
                         </td>
                         <td
-                          className="py-3.5 px-4 text-right whitespace-nowrap"
+                          className="py-3 px-3 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {nextStep || canCancel(order) ? (
@@ -355,6 +355,11 @@ export default function OrdersView({
                   <h2 className="text-lg font-display font-bold text-[#111318] mt-0.5">
                     {selectedOrder.customer_name}
                   </h2>
+                  {selectedOrder.customer_email && (
+                    <p className="font-mono text-[11px] text-[#5C606A] mt-0.5">
+                      {selectedOrder.customer_email}
+                    </p>
+                  )}
                 </div>
                 <span
                   className={`inline-flex items-center px-2.5 py-1 rounded text-xs font-medium border ${
@@ -430,6 +435,27 @@ export default function OrdersView({
                 <span className="text-xl font-display font-bold tabular-nums text-[#111318]">
                   {formatCurrency(selectedOrder.total)}
                 </span>
+              </div>
+
+              {/* Payment & Origin */}
+              <div className="p-3 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#5C606A]">Origen / Pago</span>
+                  <span className="font-medium text-[#111318]">
+                    {selectedOrder.source === 'tienda_publica' ? 'Tienda pública' : 'Panel dueño'} ·{' '}
+                    {selectedOrder.payment_method === 'tarjeta_simulada'
+                      ? 'Tarjeta simulada'
+                      : 'Contra entrega'}
+                  </span>
+                </div>
+                {selectedOrder.payment_reference && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#5C606A]">Referencia</span>
+                    <span className="font-mono text-[11px] text-[#1D4ED8]">
+                      {selectedOrder.payment_reference}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Queue Notification Status */}

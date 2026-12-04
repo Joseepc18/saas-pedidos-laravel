@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
@@ -15,8 +16,36 @@ class OrderService
     /**
      * @param  array<int, array{product_id: int, quantity: int}>  $items
      */
-    public function createOrder(User $user, string $customerName, array $items): Order
-    {
+    public function createOrder(
+        ?User $user,
+        string $customerName,
+        array $items,
+        ?string $customerEmail = null,
+        string $paymentMethod = 'contra_entrega',
+        ?string $cardNumber = null,
+    ): Order {
+        $initialStatus = OrderStatus::Pendiente;
+        $paymentReference = null;
+
+        if ($paymentMethod === 'tarjeta_simulada') {
+            $digits = preg_replace('/\D+/', '', (string) $cardNumber);
+
+            if (strlen($digits) < 12) {
+                throw ValidationException::withMessages([
+                    'card_number' => ['Ingresa un número de tarjeta simulada válido (mínimo 12 dígitos).'],
+                ]);
+            }
+
+            if (str_ends_with($digits, '0000')) {
+                throw ValidationException::withMessages([
+                    'card_number' => ['Pago simulado rechazado por la pasarela (tarjeta terminada en 0000). No se descontó stock.'],
+                ]);
+            }
+
+            $initialStatus = OrderStatus::Pagado;
+            $paymentReference = 'PAY-'.strtoupper(Str::random(8));
+        }
+
         $quantitiesByProduct = [];
         foreach ($items as $item) {
             $productId = (int) $item['product_id'];
@@ -27,7 +56,16 @@ class OrderService
         ksort($quantitiesByProduct);
         $productIds = array_keys($quantitiesByProduct);
 
-        return DB::transaction(function () use ($user, $customerName, $productIds, $quantitiesByProduct): Order {
+        return DB::transaction(function () use (
+            $user,
+            $customerName,
+            $customerEmail,
+            $paymentMethod,
+            $paymentReference,
+            $initialStatus,
+            $productIds,
+            $quantitiesByProduct,
+        ): Order {
             $products = Product::query()
                 ->whereIn('id', $productIds)
                 ->orderBy('id')
@@ -68,9 +106,12 @@ class OrderService
             }
 
             $order = Order::create([
-                'user_id' => $user->id,
+                'user_id' => $user?->id,
                 'customer_name' => $customerName,
-                'status' => OrderStatus::Pendiente,
+                'customer_email' => $customerEmail,
+                'status' => $initialStatus,
+                'payment_method' => $paymentMethod,
+                'payment_reference' => $paymentReference,
                 'total' => $total,
             ]);
 
@@ -80,7 +121,8 @@ class OrderService
                 $products->get($productId)->decrement('stock', $quantity);
             }
 
-            SendOrderNotificationJob::dispatch($order->id, 'order.created')->afterCommit();
+            $event = $initialStatus === OrderStatus::Pagado ? 'order.paid' : 'order.created';
+            SendOrderNotificationJob::dispatch($order->id, $event)->afterCommit();
 
             return $order->load(['items.product', 'user']);
         });

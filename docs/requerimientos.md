@@ -104,3 +104,11 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Listado y detalle de pedidos con botones de transición de estado válidos e indicador de notificación asíncrona
 - [x] Feature Tests en Laravel verificando: auth 401, aislamiento entre tenants, creación con descuento de stock, rollback por stock insuficiente, máquina de estados, devolución de stock al cancelar y despacho de Job
 - [x] Prueba completa en vivo de `migrate:fresh --seed` y verificación extremo a extremo
+
+### Fase 7 — Registro de tiendas, Subdominios y Tienda Pública para Clientes
+- [x] Registro de nuevas tiendas (`POST /api/register-tenant`) con creación transaccional de tenant + dueño + subdominio
+- [x] Middleware `ResolvePublicTenant` (`tenant.public`) aislando catálogo y pedidos públicos por slug/subdominio
+- [x] Migración de `customer_email`, `payment_method`, `payment_reference` y soporte para pedidos públicos (`user_id` nullable)
+- [x] Pago simulado en `OrderService` (tarjeta aprobada → `pagado` + referencia `PAY-*`, tarjeta terminada en `0000` → rechazo `422` sin descontar stock, contra entrega → `pendiente`)
+- [x] Tienda pública React en `http://{slug}.localhost:5173` con carrito, pago simulado y seguimiento de pedidos por correo
+- [x] Pruebas automatizadas (`StorefrontAndRegistrationTest.php`) cubriendo registro, pago aprobado/rechazado y aislamiento público

@@ -14,7 +14,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->seedTenant(
-            slug: 'tienda_norte',
+            slug: 'tienda-norte',
             name: 'Tienda Norte Tech',
             adminEmail: 'admin@tiendanorte.test',
             adminName: 'Ana Torres',
@@ -28,7 +28,10 @@ class DatabaseSeeder extends Seeder
             sampleOrders: [
                 [
                     'customer_name' => 'Juan Pérez',
+                    'customer_email' => 'juan@cliente.test',
                     'status' => 'pendiente',
+                    'payment_method' => 'contra_entrega',
+                    'payment_reference' => null,
                     'notified_at' => null,
                     'items' => [
                         ['sku' => 'TN-LAP-001', 'quantity' => 1],
@@ -37,7 +40,10 @@ class DatabaseSeeder extends Seeder
                 ],
                 [
                     'customer_name' => 'Sofía Castro',
+                    'customer_email' => 'sofia@cliente.test',
                     'status' => 'pagado',
+                    'payment_method' => 'tarjeta_simulada',
+                    'payment_reference' => 'PAY-NRT8421A',
                     'notified_at' => now()->subHours(2),
                     'items' => [
                         ['sku' => 'TN-MON-002', 'quantity' => 2],
@@ -45,7 +51,10 @@ class DatabaseSeeder extends Seeder
                 ],
                 [
                     'customer_name' => 'Luis Gómez',
+                    'customer_email' => 'luis@cliente.test',
                     'status' => 'enviado',
+                    'payment_method' => 'tarjeta_simulada',
+                    'payment_reference' => 'PAY-NRT3190C',
                     'notified_at' => now()->subDay(),
                     'items' => [
                         ['sku' => 'TN-TEC-003', 'quantity' => 1],
@@ -56,7 +65,7 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->seedTenant(
-            slug: 'tienda_sur',
+            slug: 'tienda-sur',
             name: 'Tienda Sur Móvil',
             adminEmail: 'admin@tiendasur.test',
             adminName: 'Carlos Mendoza',
@@ -70,7 +79,10 @@ class DatabaseSeeder extends Seeder
             sampleOrders: [
                 [
                     'customer_name' => 'María López',
+                    'customer_email' => 'maria@cliente.test',
                     'status' => 'pendiente',
+                    'payment_method' => 'contra_entrega',
+                    'payment_reference' => null,
                     'notified_at' => null,
                     'items' => [
                         ['sku' => 'TS-PHO-001', 'quantity' => 1],
@@ -79,7 +91,10 @@ class DatabaseSeeder extends Seeder
                 ],
                 [
                     'customer_name' => 'Pedro Mendoza',
+                    'customer_email' => 'pedro@cliente.test',
                     'status' => 'procesando',
+                    'payment_method' => 'tarjeta_simulada',
+                    'payment_reference' => 'PAY-SUR5521F',
                     'notified_at' => now()->subHours(5),
                     'items' => [
                         ['sku' => 'TS-TAB-002', 'quantity' => 1],
@@ -88,7 +103,10 @@ class DatabaseSeeder extends Seeder
                 ],
                 [
                     'customer_name' => 'Elena Vargas',
+                    'customer_email' => 'elena@cliente.test',
                     'status' => 'pagado',
+                    'payment_method' => 'tarjeta_simulada',
+                    'payment_reference' => 'PAY-SUR9012B',
                     'notified_at' => now()->subHours(1),
                     'items' => [
                         ['sku' => 'TS-WAT-005', 'quantity' => 1],
@@ -100,7 +118,7 @@ class DatabaseSeeder extends Seeder
 
     /**
      * @param  array<int, array{sku: string, name: string, price: float, stock: int}>  $products
-     * @param  array<int, array{customer_name: string, status: string, notified_at: mixed, items: array<int, array{sku: string, quantity: int}>}>  $sampleOrders
+     * @param  array<int, array{customer_name: string, customer_email: string, status: string, payment_method: string, payment_reference: ?string, notified_at: mixed, items: array<int, array{sku: string, quantity: int}>}>  $sampleOrders
      */
     private function seedTenant(
         string $slug,
@@ -158,7 +176,10 @@ class DatabaseSeeder extends Seeder
                 'tenant_id' => $tenant->id,
                 'user_id' => $admin->id,
                 'customer_name' => $orderData['customer_name'],
+                'customer_email' => $orderData['customer_email'],
                 'status' => $orderData['status'],
+                'payment_method' => $orderData['payment_method'],
+                'payment_reference' => $orderData['payment_reference'],
                 'total' => $total,
                 'notified_at' => $orderData['notified_at'],
             ]);

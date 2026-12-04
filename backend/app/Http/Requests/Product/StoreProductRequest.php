@@ -31,6 +31,7 @@ class StoreProductRequest extends FormRequest
             'price' => ['required', 'numeric', 'min:0.01', 'max:9999999.99'],
             'stock' => ['required', 'integer', 'min:0'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'image_url' => ['nullable', 'url:http,https', 'max:500'],
         ];
     }
 
@@ -42,6 +43,7 @@ class StoreProductRequest extends FormRequest
         return [
             'image.image' => 'El archivo debe ser una imagen válida (JPG, PNG o WebP).',
             'image.max' => 'La imagen no puede superar los 2 MB.',
+            'image_url.url' => 'Ingresa una URL válida que empiece con http:// o https://.',
         ];
     }
 }

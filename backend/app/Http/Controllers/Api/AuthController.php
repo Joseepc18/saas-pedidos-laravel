@@ -29,6 +29,7 @@ class AuthController extends Controller
 
             $user = User::create([
                 'tenant_id' => $tenant->id,
+                'role' => 'owner',
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
@@ -37,7 +38,7 @@ class AuthController extends Controller
             return [$tenant, $user];
         });
 
-        $token = $user->createToken('spa-token')->plainTextToken;
+        $token = $user->createToken('owner-token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -46,6 +47,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'role' => $user->role,
             ],
             'tenant' => [
                 'id' => $tenant->id,
@@ -58,8 +60,23 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
+        $email = strtolower(trim($credentials['email']));
+        $slug = isset($credentials['slug']) ? strtolower(trim($credentials['slug'])) : null;
 
-        $user = User::with('tenant')->where('email', $credentials['email'])->first();
+        $targetTenant = null;
+        if ($slug) {
+            $targetTenant = Tenant::where('slug', $slug)->first();
+            if (! $targetTenant) {
+                return response()->json([
+                    'message' => "La tienda '{$slug}' no existe.",
+                ], 404);
+            }
+        }
+
+        $user = User::with('tenant')
+            ->where('email', $email)
+            ->where('role', 'owner')
+            ->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return response()->json([
@@ -73,7 +90,13 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken('spa-token')->plainTextToken;
+        if ($targetTenant && (int) $user->tenant_id !== (int) $targetTenant->id) {
+            return response()->json([
+                'message' => "Esta cuenta no pertenece a la tienda '{$targetTenant->name}'.",
+            ], 403);
+        }
+
+        $token = $user->createToken('owner-token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -82,6 +105,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'role' => $user->role,
             ],
             'tenant' => [
                 'id' => $user->tenant->id,
@@ -101,6 +125,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'role' => $user->role,
             ],
             'tenant' => [
                 'id' => $tenant->id,

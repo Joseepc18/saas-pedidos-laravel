@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class RegisterTenantRequest extends FormRequest
 {
@@ -13,15 +14,23 @@ class RegisterTenantRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $merged = [];
+
         if ($this->has('slug')) {
-            $this->merge([
-                'slug' => strtolower(trim((string) $this->input('slug'))),
-            ]);
+            $merged['slug'] = strtolower(trim((string) $this->input('slug')));
+        }
+
+        if ($this->has('email')) {
+            $merged['email'] = strtolower(trim((string) $this->input('email')));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
         }
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
@@ -36,7 +45,12 @@ class RegisterTenantRequest extends FormRequest
                 'unique:tenants,slug',
             ],
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->where('role', 'owner'),
+            ],
             'password' => ['required', 'string', 'min:6'],
         ];
     }
@@ -49,7 +63,7 @@ class RegisterTenantRequest extends FormRequest
         return [
             'slug.regex' => 'El subdominio solo puede tener letras minúsculas, números y guiones (ej. mi-tienda).',
             'slug.unique' => 'Ese subdominio ya está registrado por otra tienda.',
-            'email.unique' => 'Ese correo electrónico ya está registrado.',
+            'email.unique' => 'Ese correo ya está registrado como administrador de otra tienda.',
         ];
     }
 }

@@ -41,6 +41,7 @@ class OrderWorkflowTest extends TestCase
 
         $this->adminNorte = User::create([
             'tenant_id' => $this->norte->id,
+            'role' => 'owner',
             'name' => 'Ana Torres',
             'email' => 'admin@tiendanorte.test',
             'password' => Hash::make('password'),
@@ -48,6 +49,7 @@ class OrderWorkflowTest extends TestCase
 
         $this->adminSur = User::create([
             'tenant_id' => $this->sur->id,
+            'role' => 'owner',
             'name' => 'Carlos Mendoza',
             'email' => 'admin@tiendasur.test',
             'password' => Hash::make('password'),

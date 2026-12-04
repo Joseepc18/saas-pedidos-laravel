@@ -28,19 +28,6 @@ class StorefrontController extends Controller
             ->orderBy('name')
             ->get();
 
-        $customers = Order::query()
-            ->whereNotNull('customer_email')
-            ->select('customer_name', 'customer_email')
-            ->distinct()
-            ->orderBy('customer_name')
-            ->limit(10)
-            ->get()
-            ->map(fn ($row) => [
-                'name' => $row->customer_name,
-                'email' => $row->customer_email,
-            ])
-            ->values();
-
         return response()->json([
             'tenant' => [
                 'id' => $tenant->id,
@@ -48,21 +35,22 @@ class StorefrontController extends Controller
                 'slug' => $tenant->slug,
             ],
             'products' => ProductResource::collection($products),
-            'customers' => $customers,
         ]);
     }
 
     public function placeOrder(StorefrontOrderRequest $request): JsonResponse
     {
+        $customer = $request->user();
         $validated = $request->validated();
 
         $order = $this->orderService->createOrder(
             user: null,
-            customerName: $validated['customer_name'],
+            customerName: $customer->name,
             items: $validated['items'],
-            customerEmail: strtolower(trim($validated['customer_email'])),
+            customerEmail: $customer->email,
             paymentMethod: $validated['payment_method'],
             cardNumber: $validated['card_number'] ?? null,
+            customer: $customer,
         );
 
         return (new OrderResource($order))
@@ -70,15 +58,11 @@ class StorefrontController extends Controller
             ->setStatusCode(201);
     }
 
-    public function trackOrders(Request $request): AnonymousResourceCollection
+    public function myOrders(Request $request): AnonymousResourceCollection
     {
-        $validated = $request->validate([
-            'email' => ['required', 'email'],
-        ]);
-
         $orders = Order::query()
             ->with(['items.product'])
-            ->where('customer_email', strtolower(trim($validated['email'])))
+            ->where('customer_id', $request->user()->id)
             ->latest()
             ->get();
 

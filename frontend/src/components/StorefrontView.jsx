@@ -4,8 +4,9 @@ import {
   formatCurrency,
   formatDateTime,
   formatOrderCode,
+  getCustomerToken,
+  setCustomerToken,
 } from '../api/client'
-import { getCentralAppUrl, getTenantAdminUrl } from '../utils/tenantHost'
 
 const STATUS_META = {
   pendiente: { label: 'Pendiente', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
@@ -24,21 +25,24 @@ export default function StorefrontView({ slug }) {
   const [tab, setTab] = useState('shop')
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Cart & Checkout
+  // Customer session isolated to this subdomain
+  const [customer, setCustomer] = useState(null)
+  const [authModalMode, setAuthModalMode] = useState(null) // 'login' | 'register' | null
+  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' })
+  const [authLoading, setAuthLoading] = useState(false)
+  const [authError, setAuthError] = useState('')
+
+  // Cart & Simulated Payment
   const [cart, setCart] = useState([])
-  const [customerName, setCustomerName] = useState('')
-  const [customerEmail, setCustomerEmail] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('tarjeta_simulada')
   const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242')
   const [submitting, setSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
   const [lastCreatedOrder, setLastCreatedOrder] = useState(null)
 
-  // Tracking
-  const [trackEmail, setTrackEmail] = useState('')
-  const [trackedOrders, setTrackedOrders] = useState(null)
-  const [trackingLoading, setTrackingLoading] = useState(false)
-  const [trackingError, setTrackingError] = useState('')
+  // Customer's own orders
+  const [myOrders, setMyOrders] = useState([])
+  const [loadingOrders, setLoadingOrders] = useState(false)
 
   const loadStore = useCallback(async () => {
     setLoading(true)
@@ -53,12 +57,45 @@ export default function StorefrontView({ slug }) {
     }
   }, [slug])
 
+  const loadMyOrders = useCallback(async () => {
+    if (!getCustomerToken()) {
+      setMyOrders([])
+      return
+    }
+    setLoadingOrders(true)
+    try {
+      const res = await api.getCustomerOrders(slug)
+      setMyOrders(res.data || [])
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        setCustomerToken(null)
+        setCustomer(null)
+        setMyOrders([])
+      }
+    } finally {
+      setLoadingOrders(false)
+    }
+  }, [slug])
+
   useEffect(() => {
     loadStore()
   }, [loadStore])
 
+  useEffect(() => {
+    if (!getCustomerToken()) return
+    api
+      .customerMe(slug)
+      .then((data) => {
+        setCustomer(data.user)
+        loadMyOrders()
+      })
+      .catch(() => {
+        setCustomerToken(null)
+        setCustomer(null)
+      })
+  }, [slug, loadMyOrders])
+
   const products = store?.products || []
-  const demoCustomers = store?.customers || []
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -72,6 +109,50 @@ export default function StorefrontView({ slug }) {
     () => cart.reduce((sum, it) => sum + Number(it.price) * Number(it.quantity), 0),
     [cart],
   )
+
+  function openAuthModal(mode) {
+    setAuthError('')
+    setAuthForm({ name: '', email: '', password: '' })
+    setAuthModalMode(mode)
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault()
+    setAuthError('')
+    setAuthLoading(true)
+    try {
+      const data =
+        authModalMode === 'register'
+          ? await api.customerRegister(slug, {
+              name: authForm.name.trim(),
+              email: authForm.email.trim(),
+              password: authForm.password,
+            })
+          : await api.customerLogin(slug, authForm.email.trim(), authForm.password)
+
+      setCustomerToken(data.token)
+      setCustomer(data.user)
+      setAuthModalMode(null)
+      await loadMyOrders()
+    } catch (err) {
+      setAuthError(err.message || 'No se pudo completar la autenticación.')
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  async function handleCustomerLogout() {
+    try {
+      await api.customerLogout(slug)
+    } catch {
+      // ignore if already revoked
+    } finally {
+      setCustomerToken(null)
+      setCustomer(null)
+      setMyOrders([])
+      setTab('shop')
+    }
+  }
 
   function addToCart(product) {
     setCheckoutError('')
@@ -114,26 +195,12 @@ export default function StorefrontView({ slug }) {
     setCart((prev) => prev.filter((it) => it.product_id !== productId))
   }
 
-  const runTrackOrders = useCallback(
-    async (emailToQuery) => {
-      const cleanEmail = emailToQuery.trim()
-      if (!cleanEmail) return
-      setTrackingError('')
-      setTrackingLoading(true)
-      try {
-        const res = await api.trackStorefrontOrders(slug, cleanEmail)
-        setTrackedOrders(res.data || [])
-      } catch (err) {
-        setTrackingError(err.message || 'No se pudieron consultar los pedidos.')
-      } finally {
-        setTrackingLoading(false)
-      }
-    },
-    [slug],
-  )
-
   async function handleCheckout(e) {
     e.preventDefault()
+    if (!customer) {
+      openAuthModal('login')
+      return
+    }
     if (cart.length === 0) {
       setCheckoutError('Agrega al menos un producto al carrito.')
       return
@@ -141,9 +208,7 @@ export default function StorefrontView({ slug }) {
     setCheckoutError('')
     setSubmitting(true)
     try {
-      const res = await api.placeStorefrontOrder(slug, {
-        customer_name: customerName.trim(),
-        customer_email: customerEmail.trim(),
+      const res = await api.placeCustomerOrder(slug, {
         payment_method: paymentMethod,
         card_number: paymentMethod === 'tarjeta_simulada' ? cardNumber : null,
         items: cart.map((it) => ({
@@ -153,10 +218,18 @@ export default function StorefrontView({ slug }) {
       })
       setLastCreatedOrder(res.data)
       setCart([])
-      setTrackEmail(customerEmail.trim())
-      await loadStore()
+      await Promise.all([loadStore(), loadMyOrders()])
+      setTimeout(() => {
+        loadMyOrders()
+      }, 2500)
     } catch (err) {
-      setCheckoutError(err.message || 'No se pudo completar el pedido.')
+      if (err.status === 401 || err.status === 403) {
+        setCustomerToken(null)
+        setCustomer(null)
+        openAuthModal('login')
+      } else {
+        setCheckoutError(err.message || 'No se pudo completar el pedido.')
+      }
     } finally {
       setSubmitting(false)
     }
@@ -184,12 +257,6 @@ export default function StorefrontView({ slug }) {
           <p className="font-mono text-xs text-zinc-500">
             Subdominio consultado: {slug}.localhost
           </p>
-          <a
-            href={getCentralAppUrl()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[6px] bg-[#111318] text-white text-xs font-semibold hover:bg-[#1f232c]"
-          >
-            Ir a la plataforma central
-          </a>
         </div>
       </div>
     )
@@ -197,7 +264,7 @@ export default function StorefrontView({ slug }) {
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#111318] flex flex-col">
-      {/* Top Storefront Navbar */}
+      {/* Top Storefront Navbar (pure customer view — zero admin links) */}
       <header className="sticky top-0 z-20 bg-[#111318] text-white border-b border-[#232730]">
         <div className="max-w-[1380px] mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -214,12 +281,12 @@ export default function StorefrontView({ slug }) {
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400">
-                Tienda pública de clientes · Pago simulado y seguimiento en vivo
+                Tienda oficial en línea
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <div className="flex p-1 rounded-[6px] bg-white/5 border border-white/10">
               <button
                 type="button"
@@ -230,33 +297,65 @@ export default function StorefrontView({ slug }) {
                     : 'text-zinc-300 hover:text-white'
                 }`}
               >
-                Tienda ({products.length})
+                Catálogo ({products.length})
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setTab('track')
-                  if (trackEmail) runTrackOrders(trackEmail)
+                  if (!customer) {
+                    openAuthModal('login')
+                    return
+                  }
+                  setTab('orders')
+                  loadMyOrders()
                 }}
                 className={`px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
-                  tab === 'track'
+                  tab === 'orders'
                     ? 'bg-[#1D4ED8] text-white'
                     : 'text-zinc-300 hover:text-white'
                 }`}
               >
-                Mis Pedidos
+                Mis Pedidos{customer ? ` (${myOrders.length})` : ''}
               </button>
             </div>
 
-            <a
-              href={getTenantAdminUrl(store.tenant.slug)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 transition-colors"
-            >
-              <span className="material-symbols-outlined text-[15px]">
-                admin_panel_settings
-              </span>
-              <span>Panel del dueño</span>
-            </a>
+            {customer ? (
+              <div className="flex items-center gap-2.5 pl-2 border-l border-white/10">
+                <div className="text-right hidden sm:block">
+                  <p className="text-xs font-semibold text-white leading-tight">
+                    {customer.name}
+                  </p>
+                  <p className="font-mono text-[10px] text-zinc-400">
+                    {customer.email}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCustomerLogout}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-zinc-200 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">logout</span>
+                  <span>Salir</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="px-3 py-1.5 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 cursor-pointer"
+                >
+                  Iniciar sesión
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('register')}
+                  className="px-3 py-1.5 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-xs font-semibold text-white cursor-pointer"
+                >
+                  Crear cuenta
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -272,7 +371,7 @@ export default function StorefrontView({ slug }) {
                     Catálogo de {store.tenant.name}
                   </h1>
                   <p className="text-sm text-[#5C606A]">
-                    Stock verificado en tiempo real en PostgreSQL
+                    Stock actualizado en tiempo real
                   </p>
                 </div>
                 <div className="relative w-full sm:w-64">
@@ -291,14 +390,7 @@ export default function StorefrontView({ slug }) {
 
               {filteredProducts.length === 0 ? (
                 <div className="bg-white border border-[#E4E4DF] rounded-[8px] p-10 text-center text-sm text-[#5C606A]">
-                  Esta tienda todavía no tiene productos publicados. Agrega productos desde el{' '}
-                  <a
-                    href={getCentralAppUrl()}
-                    className="text-[#1D4ED8] font-medium hover:underline"
-                  >
-                    Panel del dueño
-                  </a>
-                  .
+                  Esta tienda aún no tiene productos publicados.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -363,7 +455,7 @@ export default function StorefrontView({ slug }) {
                     Tu Carrito y Pago
                   </h2>
                   <p className="text-xs text-[#5C606A]">
-                    Checkout con pasarela de pago simulada
+                    Checkout seguro con pago simulado
                   </p>
                 </div>
                 <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
@@ -393,12 +485,12 @@ export default function StorefrontView({ slug }) {
                   <button
                     type="button"
                     onClick={() => {
-                      setTab('track')
-                      runTrackOrders(lastCreatedOrder.customer_email || trackEmail)
+                      setTab('orders')
+                      loadMyOrders()
                     }}
                     className="mt-1 inline-flex items-center gap-1 font-semibold text-emerald-800 underline cursor-pointer"
                   >
-                    Ver seguimiento y notificación en Mis Pedidos →
+                    Ver en Mis Pedidos →
                   </button>
                 </div>
               )}
@@ -469,60 +561,49 @@ export default function StorefrontView({ slug }) {
                 </div>
               )}
 
-              <form onSubmit={handleCheckout} className="space-y-4">
-                {demoCustomers.length > 0 && (
-                  <div className="space-y-1.5">
-                    <span className="block text-[11px] font-mono uppercase text-[#5C606A]">
-                      Autocompletar cliente existente:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {demoCustomers.slice(0, 3).map((c) => (
-                        <button
-                          key={c.email}
-                          type="button"
-                          onClick={() => {
-                            setCustomerName(c.name)
-                            setCustomerEmail(c.email)
-                          }}
-                          className="px-2 py-1 rounded text-[11px] bg-[#F7F7F4] hover:bg-blue-50 border border-[#E4E4DF] hover:border-[#1D4ED8] text-[#111318] cursor-pointer"
-                        >
-                          {c.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Account Identity Banner */}
+              {customer ? (
+                <div className="p-3 rounded-[6px] bg-blue-50/50 border border-blue-200/80 flex items-center justify-between text-xs">
                   <div>
-                    <label className="block text-xs font-medium text-[#5C606A] mb-1">
-                      Tu nombre
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="Juan Pérez"
-                      className="w-full px-3 py-2 text-sm border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
-                    />
+                    <span className="text-[#5C606A]">Comprando como</span>
+                    <p className="font-semibold text-[#111318]">
+                      {customer.name}{' '}
+                      <span className="font-mono font-normal text-[#5C606A]">
+                        ({customer.email})
+                      </span>
+                    </p>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#5C606A] mb-1">
-                      Tu correo (seguimiento)
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder="juan@cliente.test"
-                      className="w-full px-3 py-2 text-sm border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
-                    />
+                  <span className="material-symbols-outlined text-[18px] text-[#1D4ED8]">
+                    verified_user
+                  </span>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] space-y-2.5 text-xs">
+                  <p className="text-[#5C606A]">
+                    Inicia sesión o crea tu cuenta en{' '}
+                    <strong className="text-[#111318]">{store.tenant.name}</strong> para
+                    comprar y ver tus pedidos de forma privada.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('login')}
+                      className="flex-1 py-2 rounded-[5px] bg-[#111318] text-white font-medium cursor-pointer"
+                    >
+                      Iniciar sesión
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAuthModal('register')}
+                      className="flex-1 py-2 rounded-[5px] bg-white border border-[#E4E4DF] hover:border-[#1D4ED8] text-[#111318] font-medium cursor-pointer"
+                    >
+                      Crear cuenta
+                    </button>
                   </div>
                 </div>
+              )}
 
-                {/* Payment Method */}
+              <form onSubmit={handleCheckout} className="space-y-4">
                 <div className="space-y-2">
                   <span className="block text-xs font-medium text-[#5C606A]">
                     Método de pago
@@ -562,7 +643,7 @@ export default function StorefrontView({ slug }) {
                 {paymentMethod === 'tarjeta_simulada' && (
                   <div className="p-3 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] space-y-2">
                     <label className="block text-[11px] font-mono uppercase text-[#5C606A]">
-                      Número de tarjeta demo
+                      Número de tarjeta de prueba
                     </label>
                     <input
                       type="text"
@@ -604,193 +685,287 @@ export default function StorefrontView({ slug }) {
                   >
                     {submitting
                       ? 'Procesando...'
-                      : paymentMethod === 'tarjeta_simulada'
-                        ? 'Pagar y Confirmar Pedido'
-                        : 'Confirmar Pedido'}
+                      : !customer
+                        ? 'Iniciar sesión para comprar'
+                        : paymentMethod === 'tarjeta_simulada'
+                          ? 'Pagar y Confirmar Pedido'
+                          : 'Confirmar Pedido'}
                   </button>
                 </div>
               </form>
             </aside>
           </div>
         ) : (
-          /* Customer Order Tracking Tab */
-          <section className="max-w-4xl mx-auto space-y-6">
-            <div className="bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-4">
+          /* Authenticated Customer's Own Orders */
+          <section className="max-w-4xl mx-auto space-y-5">
+            <div className="flex items-center justify-between">
               <div>
                 <h1 className="font-display text-2xl font-bold text-[#111318]">
-                  Seguimiento de Pedidos — {store.tenant.name}
+                  Mis Pedidos en {store.tenant.name}
                 </h1>
-                <p className="text-sm text-[#5C606A] mt-0.5">
-                  Ingresa tu correo para consultar el estado en vivo de tus pedidos en esta tienda.
+                <p className="text-sm text-[#5C606A]">
+                  Solo tú puedes ver el historial y estado de tus pedidos en esta tienda.
                 </p>
               </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  runTrackOrders(trackEmail)
-                }}
-                className="flex flex-col sm:flex-row gap-2.5"
+              <button
+                type="button"
+                onClick={loadMyOrders}
+                disabled={loadingOrders}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-white border border-[#E4E4DF] text-xs font-medium text-[#5C606A] hover:text-[#111318] cursor-pointer"
               >
-                <input
-                  type="email"
-                  required
-                  value={trackEmail}
-                  onChange={(e) => setTrackEmail(e.target.value)}
-                  placeholder="Ej. juan@cliente.test"
-                  className="flex-1 px-3.5 py-2.5 text-sm border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
-                />
-                <button
-                  type="submit"
-                  disabled={trackingLoading}
-                  className="px-5 py-2.5 rounded-[6px] bg-[#111318] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  {trackingLoading ? 'Buscando...' : 'Consultar pedidos'}
-                </button>
-              </form>
-
-              {demoCustomers.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="font-mono text-[11px] text-[#5C606A]">
-                    Clientes en esta tienda:
-                  </span>
-                  {demoCustomers.map((c) => (
-                    <button
-                      key={c.email}
-                      type="button"
-                      onClick={() => {
-                        setTrackEmail(c.email)
-                        runTrackOrders(c.email)
-                      }}
-                      className="px-2.5 py-1 rounded-[5px] text-xs bg-[#F7F7F4] hover:bg-blue-50 border border-[#E4E4DF] hover:border-[#1D4ED8] text-[#111318] cursor-pointer"
-                    >
-                      {c.name} <span className="font-mono text-[11px] text-[#5C606A]">({c.email})</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {trackingError && (
-                <div className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                  {trackingError}
-                </div>
-              )}
+                <span className={`material-symbols-outlined text-[16px] ${loadingOrders ? 'animate-spin' : ''}`}>
+                  refresh
+                </span>
+                <span>Actualizar</span>
+              </button>
             </div>
 
-            {trackedOrders !== null && (
+            {myOrders.length === 0 ? (
+              <div className="bg-white border border-[#E4E4DF] rounded-[8px] p-10 text-center space-y-3">
+                <p className="text-sm text-[#5C606A]">
+                  Todavía no has realizado pedidos en {store.tenant.name}.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setTab('shop')}
+                  className="px-4 py-2 rounded-[6px] bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Ir al catálogo
+                </button>
+              </div>
+            ) : (
               <div className="space-y-4">
-                {trackedOrders.length === 0 ? (
-                  <div className="bg-white border border-[#E4E4DF] rounded-[8px] p-8 text-center text-sm text-[#5C606A]">
-                    No se encontraron pedidos para <strong>{trackEmail}</strong> en{' '}
-                    {store.tenant.name}.
-                  </div>
-                ) : (
-                  trackedOrders.map((order) => {
-                    const meta = STATUS_META[order.status] || STATUS_META.pendiente
-                    const currentIdx = FLOW_STEPS.indexOf(order.status)
+                {myOrders.map((order) => {
+                  const meta = STATUS_META[order.status] || STATUS_META.pendiente
+                  const currentIdx = FLOW_STEPS.indexOf(order.status)
 
-                    return (
-                      <article
-                        key={order.id}
-                        className="bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-4"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4DF] pb-3">
-                          <div className="flex items-center gap-2.5">
-                            <span className="font-mono font-bold text-sm text-[#1D4ED8]">
-                              {formatOrderCode(order.id)}
+                  return (
+                    <article
+                      key={order.id}
+                      className="bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4DF] pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono font-bold text-sm text-[#1D4ED8]">
+                            {formatOrderCode(order.id)}
+                          </span>
+                          {order.payment_reference && (
+                            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
+                              {order.payment_reference}
                             </span>
-                            <span className="font-semibold text-sm text-[#111318]">
-                              {order.customer_name}
-                            </span>
-                            {order.payment_reference && (
-                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
-                                {order.payment_reference}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`px-2.5 py-0.5 rounded text-xs font-medium border ${meta.badge}`}
-                            >
-                              {meta.label}
-                            </span>
-                            <span className="font-display font-bold text-base tabular-nums">
-                              {formatCurrency(order.total)}
-                            </span>
-                          </div>
+                          )}
                         </div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-2.5 py-0.5 rounded text-xs font-medium border ${meta.badge}`}
+                          >
+                            {meta.label}
+                          </span>
+                          <span className="font-display font-bold text-base tabular-nums">
+                            {formatCurrency(order.total)}
+                          </span>
+                        </div>
+                      </div>
 
-                        {order.status === 'cancelado' ? (
-                          <div className="p-2.5 rounded bg-red-50 border border-red-200 text-xs text-red-700">
-                            Pedido cancelado.
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-4 gap-2 text-center">
-                            {FLOW_STEPS.map((step, idx) => (
-                              <div
-                                key={step}
-                                className={`p-2 rounded-[6px] border text-xs font-medium ${
-                                  idx === currentIdx
-                                    ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-semibold'
-                                    : idx < currentIdx
-                                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                                      : 'bg-[#F7F7F4] border-[#E4E4DF] text-[#5C606A]'
-                                }`}
-                              >
-                                {STATUS_META[step].label}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="divide-y divide-[#E4E4DF] border border-[#E4E4DF] rounded-[6px]">
-                          {(order.items || []).map((it) => (
+                      {order.status === 'cancelado' ? (
+                        <div className="p-2.5 rounded bg-red-50 border border-red-200 text-xs text-red-700">
+                          Pedido cancelado.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-4 gap-2 text-center">
+                          {FLOW_STEPS.map((step, idx) => (
                             <div
-                              key={it.id}
-                              className="px-3 py-2 flex items-center justify-between text-xs"
+                              key={step}
+                              className={`p-2 rounded-[6px] border text-xs font-medium ${
+                                idx === currentIdx
+                                  ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-semibold'
+                                  : idx < currentIdx
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                    : 'bg-[#F7F7F4] border-[#E4E4DF] text-[#5C606A]'
+                              }`}
                             >
-                              <span>
-                                <strong>{it.product_name}</strong>{' '}
-                                <span className="font-mono text-[#5C606A]">
-                                  ({it.product_sku}) ×{it.quantity}
-                                </span>
-                              </span>
-                              <span className="font-mono font-medium tabular-nums">
-                                {formatCurrency(it.subtotal)}
-                              </span>
+                              {STATUS_META[step].label}
                             </div>
                           ))}
                         </div>
+                      )}
 
-                        <div className="flex items-center justify-between text-xs text-[#5C606A]">
-                          <span>
-                            Método:{' '}
-                            <strong>
-                              {order.payment_method === 'tarjeta_simulada'
-                                ? 'Tarjeta simulada'
-                                : 'Contra entrega'}
+                      <div className="divide-y divide-[#E4E4DF] border border-[#E4E4DF] rounded-[6px]">
+                        {(order.items || []).map((it) => (
+                          <div
+                            key={it.id}
+                            className="px-3 py-2 flex items-center justify-between text-xs"
+                          >
+                            <span>
+                              <strong>{it.product_name}</strong>{' '}
+                              <span className="font-mono text-[#5C606A]">
+                                ({it.product_sku}) ×{it.quantity}
+                              </span>
+                            </span>
+                            <span className="font-mono font-medium tabular-nums">
+                              {formatCurrency(it.subtotal)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-[#5C606A]">
+                        <span>
+                          Método:{' '}
+                          <strong>
+                            {order.payment_method === 'tarjeta_simulada'
+                              ? 'Tarjeta simulada'
+                              : 'Contra entrega'}
+                          </strong>
+                        </span>
+                        <span>
+                          Notificación:{' '}
+                          {order.notified_at ? (
+                            <strong className="text-emerald-700">
+                              Enviada ({formatDateTime(order.notified_at)})
                             </strong>
-                          </span>
-                          <span>
-                            Notificación:{' '}
-                            {order.notified_at ? (
-                              <strong className="text-emerald-700">
-                                Enviada ({formatDateTime(order.notified_at)})
-                              </strong>
-                            ) : (
-                              <strong>En cola de envío</strong>
-                            )}
-                          </span>
-                        </div>
-                      </article>
-                    )
-                  })
-                )}
+                          ) : (
+                            <strong>En cola de envío</strong>
+                          )}
+                        </span>
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
             )}
           </section>
         )}
       </main>
+
+      {/* Customer Auth Modal (strictly scoped to this store) */}
+      {authModalMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-5 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
+              <div>
+                <h3 className="font-display font-bold text-lg text-[#111318]">
+                  {authModalMode === 'register'
+                    ? `Crear cuenta en ${store.tenant.name}`
+                    : `Iniciar sesión en ${store.tenant.name}`}
+                </h3>
+                <p className="font-mono text-[11px] text-[#5C606A]">
+                  Cuenta de cliente · {store.tenant.slug}.localhost
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthModalMode(null)}
+                className="p-1 text-[#5C606A] hover:text-[#111318] cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 p-1 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF]">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalMode('login')
+                  setAuthError('')
+                }}
+                className={`py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer ${
+                  authModalMode === 'login'
+                    ? 'bg-white text-[#111318] shadow-xs'
+                    : 'text-[#5C606A]'
+                }`}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalMode('register')
+                  setAuthError('')
+                }}
+                className={`py-1.5 text-xs font-semibold rounded-[4px] cursor-pointer ${
+                  authModalMode === 'register'
+                    ? 'bg-white text-[#111318] shadow-xs'
+                    : 'text-[#5C606A]'
+                }`}
+              >
+                Crear cuenta
+              </button>
+            </div>
+
+            {authError && (
+              <div className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {authError}
+              </div>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              {authModalMode === 'register' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#5C606A] mb-1">
+                    Nombre completo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={authForm.name}
+                    onChange={(e) =>
+                      setAuthForm((f) => ({ ...f, name: e.target.value }))
+                    }
+                    placeholder="Ej. Andrea Morales"
+                    className="w-full px-3 py-2 text-sm border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C606A] mb-1">
+                  Correo electrónico
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={authForm.email}
+                  onChange={(e) =>
+                    setAuthForm((f) => ({ ...f, email: e.target.value }))
+                  }
+                  placeholder="tucorreo@ejemplo.com"
+                  className="w-full px-3 py-2 text-sm border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C606A] mb-1">
+                  Contraseña
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={authForm.password}
+                  onChange={(e) =>
+                    setAuthForm((f) => ({ ...f, password: e.target.value }))
+                  }
+                  placeholder="Mínimo 6 caracteres"
+                  className="w-full px-3 py-2 text-sm border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full py-2.5 px-4 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+              >
+                {authLoading
+                  ? 'Procesando...'
+                  : authModalMode === 'register'
+                    ? 'Crear mi cuenta de cliente'
+                    : 'Entrar a mi cuenta'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

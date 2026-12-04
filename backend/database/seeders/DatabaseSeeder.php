@@ -130,10 +130,10 @@ class DatabaseSeeder extends Seeder
     ): void {
         $tenant = Tenant::firstOrCreate(['slug' => $slug], ['name' => $name]);
 
-        $admin = User::firstOrCreate(
-            ['email' => $adminEmail],
+        User::firstOrCreate(
+            ['tenant_id' => $tenant->id, 'email' => $adminEmail],
             [
-                'tenant_id' => $tenant->id,
+                'role' => 'owner',
                 'name' => $adminName,
                 'password' => Hash::make('password'),
             ],
@@ -151,11 +151,24 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $customersByEmail = [];
+        foreach ($sampleOrders as $orderData) {
+            $customersByEmail[$orderData['customer_email']] = User::firstOrCreate(
+                ['tenant_id' => $tenant->id, 'email' => $orderData['customer_email']],
+                [
+                    'role' => 'customer',
+                    'name' => $orderData['customer_name'],
+                    'password' => Hash::make('password'),
+                ],
+            );
+        }
+
         if ($tenant->orders()->exists()) {
             return;
         }
 
         foreach ($sampleOrders as $orderData) {
+            $customer = $customersByEmail[$orderData['customer_email']];
             $total = 0;
             $preparedItems = [];
 
@@ -174,9 +187,10 @@ class DatabaseSeeder extends Seeder
 
             $order = Order::create([
                 'tenant_id' => $tenant->id,
-                'user_id' => $admin->id,
-                'customer_name' => $orderData['customer_name'],
-                'customer_email' => $orderData['customer_email'],
+                'user_id' => null,
+                'customer_id' => $customer->id,
+                'customer_name' => $customer->name,
+                'customer_email' => $customer->email,
                 'status' => $orderData['status'],
                 'payment_method' => $orderData['payment_method'],
                 'payment_reference' => $orderData['payment_reference'],

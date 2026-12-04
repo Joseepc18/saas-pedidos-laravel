@@ -1,25 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { getStorefrontUrl, slugify } from '../utils/tenantHost'
+import { slugify } from '../utils/tenantHost'
 
-const DEMO_ACCOUNTS = [
-  {
-    name: 'Tienda Norte Tech',
-    slug: 'tienda-norte',
-    email: 'admin@tiendanorte.test',
-    password: 'password',
-    category: 'Laptops & Periféricos',
-  },
-  {
-    name: 'Tienda Sur Móvil',
-    slug: 'tienda-sur',
-    email: 'admin@tiendasur.test',
-    password: 'password',
-    category: 'Smartphones & Tablets',
-  },
-]
-
-export default function LoginView({ onLoginSuccess }) {
+export default function LoginView({ expectedSlug = null, onLoginSuccess }) {
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -47,7 +30,7 @@ export default function LoginView({ onLoginSuccess }) {
     setError('')
     setLoading(true)
     try {
-      const data = await api.login(email, password)
+      const data = await api.login(email, password, expectedSlug)
       onLoginSuccess(data)
     } catch (err) {
       setError(err.message || 'No se pudo iniciar sesión.')
@@ -68,13 +51,6 @@ export default function LoginView({ onLoginSuccess }) {
     } finally {
       setLoading(false)
     }
-  }
-
-  function handleQuickSelect(account) {
-    setMode('login')
-    setEmail(account.email)
-    setPassword(account.password)
-    setError('')
   }
 
   return (
@@ -120,11 +96,10 @@ export default function LoginView({ onLoginSuccess }) {
               </div>
               <div>
                 <p className="text-sm font-medium text-zinc-100">
-                  Aislamiento Multitenant + Subdominios
+                  Aislamiento Multitenant + Control de Roles (RBAC)
                 </p>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Cada tienda obtiene su panel privado y su tienda pública en{' '}
-                  <span className="font-mono text-zinc-200">{'{slug}'}.localhost:5173</span>.
+                  Cada tienda opera en su propio subdominio con datos y cuentas segregadas.
                 </p>
               </div>
             </div>
@@ -188,38 +163,40 @@ export default function LoginView({ onLoginSuccess }) {
 
       {/* Panel Derecho (55%) */}
       <main className="w-full lg:w-[55%] bg-[#F7F7F4] flex items-center justify-center p-6 sm:p-10 lg:p-16">
-        <div className="w-full max-w-[500px] bg-white border border-[#E4E4DF] rounded-[8px] p-8 sm:p-10 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
-          {/* Mode Tabs */}
-          <div className="grid grid-cols-2 p-1 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] mb-6">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login')
-                setError('')
-              }}
-              className={`py-2 text-xs font-semibold rounded-[4px] transition-colors cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-white text-[#111318] shadow-xs'
-                  : 'text-zinc-500 hover:text-[#111318]'
-              }`}
-            >
-              Iniciar sesión
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register')
-                setError('')
-              }}
-              className={`py-2 text-xs font-semibold rounded-[4px] transition-colors cursor-pointer ${
-                mode === 'register'
-                  ? 'bg-white text-[#111318] shadow-xs'
-                  : 'text-zinc-500 hover:text-[#111318]'
-              }`}
-            >
-              Registrar nueva tienda
-            </button>
-          </div>
+        <div className="w-full max-w-[460px] bg-white border border-[#E4E4DF] rounded-[8px] p-8 sm:p-10 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
+          {/* Mode Tabs (only show tenant registration on central domain) */}
+          {!expectedSlug && (
+            <div className="grid grid-cols-2 p-1 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login')
+                  setError('')
+                }}
+                className={`py-2 text-xs font-semibold rounded-[4px] transition-colors cursor-pointer ${
+                  mode === 'login'
+                    ? 'bg-white text-[#111318] shadow-xs'
+                    : 'text-zinc-500 hover:text-[#111318]'
+                }`}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register')
+                  setError('')
+                }}
+                className={`py-2 text-xs font-semibold rounded-[4px] transition-colors cursor-pointer ${
+                  mode === 'register'
+                    ? 'bg-white text-[#111318] shadow-xs'
+                    : 'text-zinc-500 hover:text-[#111318]'
+                }`}
+              >
+                Registrar tienda
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="mb-5 flex items-start gap-2 rounded-[6px] border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
@@ -230,14 +207,21 @@ export default function LoginView({ onLoginSuccess }) {
             </div>
           )}
 
-          {mode === 'login' ? (
+          {mode === 'login' || expectedSlug ? (
             <>
               <div className="mb-6">
+                {expectedSlug && (
+                  <span className="inline-block mb-2 font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#1D4ED8]">
+                    {expectedSlug}.localhost/admin
+                  </span>
+                )}
                 <h2 className="font-display text-2xl font-semibold tracking-tight text-[#111318]">
-                  Panel de tienda
+                  Acceso de administrador
                 </h2>
                 <p className="text-sm text-zinc-500 mt-1">
-                  Accede al espacio aislado de tu tienda
+                  {expectedSlug
+                    ? `Inicia sesión con la cuenta de dueño de ${expectedSlug}.`
+                    : 'Ingresa con las credenciales de tu tienda.'}
                 </p>
               </div>
 
@@ -255,7 +239,7 @@ export default function LoginView({ onLoginSuccess }) {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="operador@tienda.test"
+                    placeholder="admin@tutienda.test"
                     className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E4DF] rounded-[6px] text-[#111318] placeholder:text-zinc-400 focus:outline-none focus:border-[#1D4ED8] focus:ring-1 focus:ring-[#1D4ED8]"
                   />
                 </div>
@@ -286,60 +270,6 @@ export default function LoginView({ onLoginSuccess }) {
                   {loading ? 'Autenticando...' : 'Ingresar a la consola'}
                 </button>
               </form>
-
-              <div className="relative my-7">
-                <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                  <div className="w-full border-t border-[#E4E4DF]" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-white px-3 font-mono text-[11px] tracking-wider text-zinc-500 uppercase">
-                    TIENDAS DEMO (SEEDER)
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {DEMO_ACCOUNTS.map((account) => {
-                  const selected = email === account.email
-                  return (
-                    <div
-                      key={account.slug}
-                      className={`p-3.5 rounded-[6px] border transition-all ${
-                        selected
-                          ? 'border-[#1D4ED8] bg-blue-50/40'
-                          : 'border-[#E4E4DF] bg-[#F7F7F4]/60 hover:bg-white hover:border-[#1D4ED8]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleQuickSelect(account)}
-                        className="w-full text-left cursor-pointer"
-                      >
-                        <div className="font-display font-semibold text-sm text-[#111318]">
-                          {account.name}
-                        </div>
-                        <div className="font-mono text-[11px] text-zinc-500 mt-0.5">
-                          {account.slug}.localhost
-                        </div>
-                        <div className="font-mono text-[11px] text-zinc-600 truncate mt-1">
-                          {account.email}
-                        </div>
-                      </button>
-                      <div className="mt-2.5 pt-2 border-t border-[#E4E4DF] flex items-center justify-between text-[11px]">
-                        <span className="text-zinc-500">{account.category}</span>
-                        <a
-                          href={getStorefrontUrl(account.slug)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-medium text-[#1D4ED8] hover:underline shrink-0 ml-1"
-                        >
-                          Tienda ↗
-                        </a>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
             </>
           ) : (
             <>
@@ -348,7 +278,7 @@ export default function LoginView({ onLoginSuccess }) {
                   Crear tienda SaaS
                 </h2>
                 <p className="text-sm text-zinc-500 mt-1">
-                  Genera tu tenant aislado y subdominio público al instante
+                  Genera tu espacio aislado y subdominio público al instante
                 </p>
               </div>
 
@@ -369,7 +299,7 @@ export default function LoginView({ onLoginSuccess }) {
                         slug: slugTouched ? f.slug : slugify(storeName),
                       }))
                     }}
-                    placeholder="Ej. CompuStore Quito"
+                    placeholder="Ej. Computron"
                     className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
                   />
                 </div>
@@ -390,7 +320,7 @@ export default function LoginView({ onLoginSuccess }) {
                           slug: slugify(e.target.value),
                         }))
                       }}
-                      placeholder="compustore-quito"
+                      placeholder="computron"
                       className="w-full px-3 py-2 text-sm font-mono bg-white text-[#111318] focus:outline-none"
                     />
                     <span className="px-2.5 py-2 text-xs font-mono bg-[#F7F7F4] text-zinc-500 border-l border-[#E4E4DF] shrink-0">
@@ -411,7 +341,7 @@ export default function LoginView({ onLoginSuccess }) {
                       onChange={(e) =>
                         setRegisterForm((f) => ({ ...f, name: e.target.value }))
                       }
-                      placeholder="José Pérez"
+                      placeholder="José Ponce"
                       className="w-full px-3 py-2 text-sm bg-white border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
                     />
                   </div>
@@ -444,7 +374,7 @@ export default function LoginView({ onLoginSuccess }) {
                     onChange={(e) =>
                       setRegisterForm((f) => ({ ...f, email: e.target.value }))
                     }
-                    placeholder="dueno@compustore.test"
+                    placeholder="dueno@computron.test"
                     className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
                   />
                 </div>

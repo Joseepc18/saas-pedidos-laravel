@@ -35,7 +35,9 @@ Este documento describe la arquitectura, las decisiones técnicas clave y el ord
 | Máquina de estados | **PHP Backed Enum `OrderStatus` con método `canTransitionTo()`** | Centraliza las reglas de transición en un único lugar tipado, evitando strings sueltos en controladores y garantizando errores `422` claros ante saltos ilegales. |
 | Separación de lógica | **Capa `OrderService` inyectada por Service Container** | Extrae la lógica transaccional del controlador, facilita pruebas unitarias/funcionales y cumple el principio de responsabilidad única. |
 | Procesamiento en segundo plano | **Laravel Queues con driver `database` en PostgreSQL** | No requiere infraestructura extra (como Redis) para demostrar colas reales: el worker consume directamente de la tabla `jobs` de PostgreSQL y despacha `afterCommit()` para no notificar pedidos revertidos. |
-| Recarga reproducible en vivo | **Migraciones + `DatabaseSeeder` idempotente** | Permite borrar toda la base y restaurar un estado de demostración completo (2 tiendas, usuarios, productos y pedidos) con `php artisan migrate:fresh --seed`. |
+| Capa 3 — Control de acceso (RBAC) | **Middleware `EnsureUserRole` (`role:owner` / `role:customer`) + verificación de tenant en rutas públicas** | Separa estrictamente las capacidades del dueño de tienda (gestión de catálogo y cambio de estados) de las del cliente final (compra y consulta solo de sus propios pedidos). Impide escalamiento de privilegios y acceso cruzado entre tiendas con `403 Forbidden`. |
+| Cuentas de cliente por subdominio | **`users.role` + índice único compuesto `(tenant_id, email)` + `orders.customer_id`** | Permite que un mismo correo tenga cuentas independientes en distintas tiendas SaaS y garantiza que un cliente autenticado solo consulte pedidos propios (`customer_id = auth()->id()`), sin exponer datos de terceros en endpoints públicos. |
+| Recarga reproducible en vivo | **Migraciones + `DatabaseSeeder` idempotente** | Permite borrar toda la base y restaurar un estado de demostración completo (2 tiendas, dueños, clientes, productos y pedidos) con `php artisan migrate:fresh --seed`. |
 
 ---
 
@@ -49,9 +51,9 @@ orders  (1) ──< order_items (N) >── products (1)
 ```
 
 - **`tenants`**: `id`, `name`, `slug` (unique), `created_at`, `updated_at`
-- **`users`**: `id`, `tenant_id` (FK → `tenants.id`), `name`, `email` (unique), `password`, `created_at`, `updated_at`
+- **`users`**: `id`, `tenant_id` (FK → `tenants.id`), `role` (`owner` | `customer`), `name`, `email` *(único compuesto `(tenant_id, email)`)*, `password`, `created_at`, `updated_at`
 - **`products`**: `id`, `tenant_id` (FK → `tenants.id`), `name`, `sku`, `price` (`decimal(10,2)`), `stock` (`unsignedInteger`), `created_at`, `updated_at` *(único compuesto `(tenant_id, sku)`)*
-- **`orders`**: `id`, `tenant_id` (FK → `tenants.id`), `user_id` (FK → `users.id`), `customer_name`, `status`, `total` (`decimal(10,2)`), `notified_at` (nullable timestamp), `created_at`, `updated_at`
+- **`orders`**: `id`, `tenant_id` (FK → `tenants.id`), `user_id` (FK nullable → operador), `customer_id` (FK nullable → cliente), `customer_name`, `customer_email`, `status`, `payment_method`, `payment_reference`, `total` (`decimal(10,2)`), `notified_at` (nullable timestamp), `created_at`, `updated_at`
 - **`order_items`**: `id`, `order_id` (FK → `orders.id` cascade), `product_id` (FK → `products.id`), `quantity`, `unit_price` (`decimal(10,2)`), `subtotal` (`decimal(10,2)`), `created_at`, `updated_at`
 
 ---
@@ -71,15 +73,22 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 | Método | Endpoint | Protección | Descripción |
 |---|---|---|---|
 | `GET` | `/api/health` | Pública | Estado del servicio y conexión a BD |
-| `POST` | `/api/login` | Pública | Valida credenciales y emite token Bearer + datos del tenant |
+| `POST` | `/api/login` | Pública | Autentica dueños (`role: owner`); valida subdominio si se envía `slug` |
+| `POST` | `/api/register-tenant` | Pública | Registra una nueva tienda (tenant) y su dueño (`role: owner`) |
 | `POST` | `/api/logout` | `auth:sanctum` | Revoca el token actual |
-| `GET` | `/api/me` | `auth:sanctum`, `tenant` | Retorna usuario y tenant autenticado |
-| `GET` | `/api/products` | `auth:sanctum`, `tenant` | Lista productos del tenant actual |
-| `POST` | `/api/products` | `auth:sanctum`, `tenant` | Crea un producto en el tenant actual |
-| `GET` | `/api/orders` | `auth:sanctum`, `tenant` | Lista pedidos del tenant actual (con ítems) |
-| `POST` | `/api/orders` | `auth:sanctum`, `tenant` | Crea pedido transaccional, descuenta stock y encola notificación (`201`) |
-| `GET` | `/api/orders/{order}` | `auth:sanctum`, `tenant` | Detalle de un pedido del tenant (`404` si pertenece a otro tenant) |
-| `PUT` | `/api/orders/{order}/status` | `auth:sanctum`, `tenant` | Avanza estado según máquina de estados o cancela devolviendo stock |
+| `GET` | `/api/me` | `auth:sanctum`, `tenant`, `role:owner` | Retorna dueño y tenant autenticado |
+| `GET` | `/api/products` | `auth:sanctum`, `tenant`, `role:owner` | Lista productos del tenant actual |
+| `POST` | `/api/products` | `auth:sanctum`, `tenant`, `role:owner` | Crea un producto en el tenant actual |
+| `GET` | `/api/orders` | `auth:sanctum`, `tenant`, `role:owner` | Lista pedidos del tenant actual (con ítems) |
+| `POST` | `/api/orders` | `auth:sanctum`, `tenant`, `role:owner` | Crea pedido transaccional desde panel dueño (`201`) |
+| `GET` | `/api/orders/{order}` | `auth:sanctum`, `tenant`, `role:owner` | Detalle de un pedido del tenant (`404` si pertenece a otro tenant) |
+| `PUT` | `/api/orders/{order}/status` | `auth:sanctum`, `tenant`, `role:owner` | Avanza estado según máquina de estados o cancela devolviendo stock |
+| `GET` | `/api/store/{slug}` | `tenant.public` | Catálogo público de la tienda (sin datos de terceros) |
+| `POST` | `/api/store/{slug}/register` | `tenant.public` | Registra cuenta de cliente (`role: customer`) para esa tienda |
+| `POST` | `/api/store/{slug}/login` | `tenant.public` | Inicia sesión de cliente (`role: customer`) en esa tienda |
+| `GET` | `/api/store/{slug}/me` | `auth:sanctum`, `tenant.public`, `role:customer` | Perfil del cliente autenticado en esa tienda |
+| `POST` | `/api/store/{slug}/orders` | `auth:sanctum`, `tenant.public`, `role:customer` | Compra del cliente con pago simulado y transacción SQL (`201`) |
+| `GET` | `/api/store/{slug}/my-orders` | `auth:sanctum`, `tenant.public`, `role:customer` | Pedidos propios del cliente autenticado en esa tienda |
 
 ---
 

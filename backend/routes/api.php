@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\StorefrontAuthController;
 use App\Http\Controllers\Api\StorefrontController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -24,21 +25,29 @@ Route::get('/health', function () {
     ], $statusCode);
 });
 
+// Autenticación de dueños y registro de nuevas tiendas
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register-tenant', [AuthController::class, 'registerTenant']);
 
 // Tienda pública por subdominio / slug para clientes finales
 Route::prefix('/store/{slug}')->middleware('tenant.public')->group(function () {
     Route::get('/', [StorefrontController::class, 'show']);
-    Route::post('/orders', [StorefrontController::class, 'placeOrder']);
-    Route::get('/orders', [StorefrontController::class, 'trackOrders']);
+    Route::post('/register', [StorefrontAuthController::class, 'register']);
+    Route::post('/login', [StorefrontAuthController::class, 'login']);
+
+    Route::middleware(['auth:sanctum', 'role:customer'])->group(function () {
+        Route::get('/me', [StorefrontAuthController::class, 'me']);
+        Route::post('/logout', [StorefrontAuthController::class, 'logout']);
+        Route::post('/orders', [StorefrontController::class, 'placeOrder']);
+        Route::get('/my-orders', [StorefrontController::class, 'myOrders']);
+    });
 });
 
-// Panel administrativo del dueño/operador de tienda
+// Panel administrativo exclusivo para dueños de tienda (RBAC: owner)
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    Route::middleware('tenant')->group(function () {
+    Route::middleware(['tenant', 'role:owner'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
 
         Route::get('/products', [ProductController::class, 'index']);

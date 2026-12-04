@@ -23,6 +23,7 @@ class OrderService
         ?string $customerEmail = null,
         string $paymentMethod = 'contra_entrega',
         ?string $cardNumber = null,
+        ?User $customer = null,
     ): Order {
         $initialStatus = OrderStatus::Pendiente;
         $paymentReference = null;
@@ -58,6 +59,7 @@ class OrderService
 
         return DB::transaction(function () use (
             $user,
+            $customer,
             $customerName,
             $customerEmail,
             $paymentMethod,
@@ -107,6 +109,7 @@ class OrderService
 
             $order = Order::create([
                 'user_id' => $user?->id,
+                'customer_id' => $customer?->id,
                 'customer_name' => $customerName,
                 'customer_email' => $customerEmail,
                 'status' => $initialStatus,

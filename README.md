@@ -13,7 +13,8 @@ Sistema SaaS multitenant de arquitectura desacoplada para la gestión de inventa
 
 - **Arquitectura API-first desacoplada:** Comunicación exclusiva por JSON entre el SPA en React y la API de Laravel.
 - **Autenticación sin estado (Capa 1):** Tokens Bearer con Laravel Sanctum vía header `Authorization`.
-- **Aislamiento multitenant (Capa 2):** Middleware `ResolveTenant` + `TenantManager` + Global Scope (`BelongsToTenant`) sobre columna `tenant_id`.
+- **Aislamiento multitenant (Capa 2):** Middlewares `ResolveTenant` / `ResolvePublicTenant` + `TenantManager` + Global Scope (`BelongsToTenant`) sobre columna `tenant_id`.
+- **Control de acceso basado en roles — RBAC (Capa 3):** Middleware `EnsureUserRole` (`role:owner` / `role:customer`) impidiendo que un cliente acceda a rutas del dueño o use su token en otro subdominio (`403`), y que cada cliente consulte únicamente sus propios pedidos (`customer_id`).
 - **Transacciones ACID:** Creación y cancelación de pedidos dentro de `DB::transaction` con bloqueo pesimista (`lockForUpdate`) para proteger el inventario.
 - **Máquina de estados:** Control estricto de transiciones (`pendiente → pagado → procesando → enviado`, y `cancelado` con devolución de stock).
 - **Procesamiento asíncrono:** Notificaciones procesadas en segundo plano por un worker de Laravel Queues sobre PostgreSQL.
@@ -70,10 +71,21 @@ docker compose down -v && docker compose up -d
 
 ## Credenciales de demostración (Seeder)
 
+### Dueños de tienda (`/admin` o `http://localhost:5173`)
+
 | Tenant | Subdominio | Catálogo inicial | Correo | Contraseña |
 |---|---|---|---|---|
-| Tienda Norte Tech | `tienda-norte.localhost:5173` | Laptops, monitores, teclados, mouses, impresoras | `admin@tiendanorte.test` | `password` |
-| Tienda Sur Móvil | `tienda-sur.localhost:5173` | Smartphones, tablets, audífonos, cargadores, smartwatches | `admin@tiendasur.test` | `password` |
+| Tienda Norte Tech | `tienda-norte.localhost:5173/admin` | Laptops, monitores, teclados, mouses, impresoras | `admin@tiendanorte.test` | `password` |
+| Tienda Sur Móvil | `tienda-sur.localhost:5173/admin` | Smartphones, tablets, audífonos, cargadores, smartwatches | `admin@tiendasur.test` | `password` |
+
+### Clientes de ejemplo (en la tienda pública de cada subdominio)
+
+| Tienda | Clientes sembrados (contraseña: `password`) |
+|---|---|
+| `http://tienda-norte.localhost:5173` | `juan@cliente.test`, `sofia@cliente.test`, `luis@cliente.test` |
+| `http://tienda-sur.localhost:5173` | `maria@cliente.test`, `pedro@cliente.test`, `elena@cliente.test` |
+
+*(Cualquier visitante también puede crear su propia cuenta de cliente aislada para cada tienda desde "Crear cuenta").*
 
 ### Pago simulado en la tienda pública
 

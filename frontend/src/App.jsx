@@ -180,7 +180,12 @@ function AdminApp({ expectedSlug }) {
   }
 
   if (!session) {
-    return <LoginView onLoginSuccess={handleLoginSuccess} />
+    return (
+      <LoginView
+        expectedSlug={expectedSlug}
+        onLoginSuccess={handleLoginSuccess}
+      />
+    )
   }
 
   return (

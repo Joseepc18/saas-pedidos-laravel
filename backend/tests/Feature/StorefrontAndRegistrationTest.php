@@ -6,7 +6,9 @@ use App\Jobs\SendOrderNotificationJob;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -14,7 +16,7 @@ class StorefrontAndRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_can_register_new_tenant_and_access_public_storefront(): void
+    public function test_can_register_new_tenant_and_public_storefront_exposes_no_customer_pii(): void
     {
         $register = $this->postJson('/api/register-tenant', [
             'store_name' => 'CompuStore Quito',
@@ -26,6 +28,7 @@ class StorefrontAndRegistrationTest extends TestCase
 
         $register->assertCreated()
             ->assertJsonPath('tenant.slug', 'compustore-quito')
+            ->assertJsonPath('user.role', 'owner')
             ->assertJsonStructure(['token', 'user', 'tenant']);
 
         $token = $register->json('token');
@@ -43,10 +46,11 @@ class StorefrontAndRegistrationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('tenant.name', 'CompuStore Quito')
             ->assertJsonCount(1, 'products')
-            ->assertJsonPath('products.0.sku', 'CS-SSD-001');
+            ->assertJsonPath('products.0.sku', 'CS-SSD-001')
+            ->assertJsonMissingPath('customers');
     }
 
-    public function test_storefront_simulated_card_payment_approves_order_and_decrements_stock(): void
+    public function test_customer_registers_pays_simulated_card_and_sees_only_own_orders(): void
     {
         Queue::fake();
 
@@ -59,33 +63,54 @@ class StorefrontAndRegistrationTest extends TestCase
             'stock' => 6,
         ]);
 
-        $res = $this->postJson('/api/store/tienda-norte/orders', [
-            'customer_name' => 'Juan Pérez',
-            'customer_email' => 'juan@cliente.test',
-            'payment_method' => 'tarjeta_simulada',
-            'card_number' => '4242 4242 4242 4242',
-            'items' => [
-                ['product_id' => $product->id, 'quantity' => 2],
-            ],
-        ]);
+        $customerA = $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Juan Pérez',
+            'email' => 'juan@cliente.test',
+            'password' => 'secret123',
+        ])->assertCreated();
 
-        $res->assertCreated()
+        $tokenA = $customerA->json('token');
+
+        $orderRes = $this->withToken($tokenA)
+            ->postJson('/api/store/tienda-norte/orders', [
+                'payment_method' => 'tarjeta_simulada',
+                'card_number' => '4242 4242 4242 4242',
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 2],
+                ],
+            ]);
+
+        $orderRes->assertCreated()
             ->assertJsonPath('data.status', 'pagado')
             ->assertJsonPath('data.source', 'tienda_publica')
-            ->assertJsonPath('data.payment_method', 'tarjeta_simulada')
+            ->assertJsonPath('data.customer_email', 'juan@cliente.test')
             ->assertJsonPath('data.total', 2300);
 
-        $this->assertStringStartsWith('PAY-', (string) $res->json('data.payment_reference'));
+        $this->assertStringStartsWith('PAY-', (string) $orderRes->json('data.payment_reference'));
         $this->assertEquals(4, $product->fresh()->stock);
 
-        Queue::assertPushed(SendOrderNotificationJob::class, function (SendOrderNotificationJob $job) use ($res): bool {
-            return $job->orderId === $res->json('data.id') && $job->event === 'order.paid';
+        Queue::assertPushed(SendOrderNotificationJob::class, function (SendOrderNotificationJob $job) use ($orderRes): bool {
+            return $job->orderId === $orderRes->json('data.id') && $job->event === 'order.paid';
         });
 
-        $this->getJson('/api/store/tienda-norte/orders?email=juan@cliente.test')
+        // Cliente A ve su propio pedido
+        $this->withToken($tokenA)
+            ->getJson('/api/store/tienda-norte/my-orders')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.status', 'pagado');
+            ->assertJsonCount(1, 'data');
+
+        // Cliente B en la misma tienda NO ve los pedidos de Cliente A
+        $this->app['auth']->forgetGuards();
+        $customerB = $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Sofía Castro',
+            'email' => 'sofia@cliente.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $this->withToken($customerB->json('token'))
+            ->getJson('/api/store/tienda-norte/my-orders')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_storefront_rejected_card_does_not_create_order_or_decrement_stock(): void
@@ -101,15 +126,20 @@ class StorefrontAndRegistrationTest extends TestCase
             'stock' => 6,
         ]);
 
-        $this->postJson('/api/store/tienda-norte/orders', [
-            'customer_name' => 'Juan Pérez',
-            'customer_email' => 'juan@cliente.test',
-            'payment_method' => 'tarjeta_simulada',
-            'card_number' => '4242 4242 4242 0000',
-            'items' => [
-                ['product_id' => $product->id, 'quantity' => 2],
-            ],
-        ])
+        $customer = $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Juan Pérez',
+            'email' => 'juan@cliente.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $this->withToken($customer->json('token'))
+            ->postJson('/api/store/tienda-norte/orders', [
+                'payment_method' => 'tarjeta_simulada',
+                'card_number' => '4242 4242 4242 0000',
+                'items' => [
+                    ['product_id' => $product->id, 'quantity' => 2],
+                ],
+            ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['card_number']);
 
@@ -118,32 +148,86 @@ class StorefrontAndRegistrationTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_storefront_returns_404_for_unknown_slug_and_isolates_customer_tracking(): void
+    public function test_rbac_blocks_customer_from_owner_routes_and_cross_store_access(): void
+    {
+        $norte = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
+        $sur = Tenant::create(['name' => 'Tienda Sur Móvil', 'slug' => 'tienda-sur']);
+
+        $productSur = Product::create([
+            'tenant_id' => $sur->id,
+            'name' => 'Smartphone 5G',
+            'sku' => 'TS-PHO-001',
+            'price' => 640.00,
+            'stock' => 10,
+        ]);
+
+        // Visitante sin sesión no puede comprar ni ver pedidos
+        $this->postJson('/api/store/tienda-norte/orders', [])->assertStatus(401);
+        $this->getJson('/api/store/tienda-norte/my-orders')->assertStatus(401);
+
+        $customerNorte = $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Juan Pérez',
+            'email' => 'juan@cliente.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $token = $customerNorte->json('token');
+
+        // Un cliente jamás puede acceder a rutas del dueño (403)
+        $this->withToken($token)->getJson('/api/me')->assertStatus(403);
+        $this->withToken($token)->getJson('/api/orders')->assertStatus(403);
+        $this->withToken($token)->postJson('/api/products', [
+            'name' => 'Hack',
+            'sku' => 'HACK-1',
+            'price' => 10,
+            'stock' => 1,
+        ])->assertStatus(403);
+
+        // Un cliente de Tienda Norte no puede usar su token en Tienda Sur (403)
+        $this->withToken($token)->getJson('/api/store/tienda-sur/my-orders')->assertStatus(403);
+        $this->withToken($token)->postJson('/api/store/tienda-sur/orders', [
+            'payment_method' => 'contra_entrega',
+            'items' => [['product_id' => $productSur->id, 'quantity' => 1]],
+        ])->assertStatus(403);
+    }
+
+    public function test_same_email_can_register_in_multiple_stores_and_owner_cannot_cross_subdomain(): void
     {
         $norte = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
         Tenant::create(['name' => 'Tienda Sur Móvil', 'slug' => 'tienda-sur']);
 
-        $product = Product::create([
+        User::create([
             'tenant_id' => $norte->id,
-            'name' => 'Mouse Pro',
-            'sku' => 'TN-MOU-004',
-            'price' => 35.00,
-            'stock' => 10,
+            'role' => 'owner',
+            'name' => 'Ana Torres',
+            'email' => 'admin@tiendanorte.test',
+            'password' => Hash::make('password'),
         ]);
 
-        $this->postJson('/api/store/tienda-norte/orders', [
-            'customer_name' => 'Juan Pérez',
-            'customer_email' => 'juan@cliente.test',
-            'payment_method' => 'contra_entrega',
-            'items' => [
-                ['product_id' => $product->id, 'quantity' => 1],
-            ],
+        // Mismo correo puede tener cuentas de cliente independientes en dos tiendas
+        $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Juan Norte',
+            'email' => 'juan@correo.test',
+            'password' => 'secret123',
         ])->assertCreated();
 
-        $this->getJson('/api/store/no-existe')->assertNotFound();
+        $this->postJson('/api/store/tienda-sur/register', [
+            'name' => 'Juan Sur',
+            'email' => 'juan@correo.test',
+            'password' => 'secret123',
+        ])->assertCreated();
 
-        $this->getJson('/api/store/tienda-sur/orders?email=juan@cliente.test')
-            ->assertOk()
-            ->assertJsonCount(0, 'data');
+        // Un cliente no puede entrar al login de dueño (401)
+        $this->postJson('/api/login', [
+            'email' => 'juan@correo.test',
+            'password' => 'secret123',
+        ])->assertStatus(401);
+
+        // Un dueño de Tienda Norte no puede entrar al /admin de Tienda Sur (403)
+        $this->postJson('/api/login', [
+            'email' => 'admin@tiendanorte.test',
+            'password' => 'password',
+            'slug' => 'tienda-sur',
+        ])->assertStatus(403);
     }
 }

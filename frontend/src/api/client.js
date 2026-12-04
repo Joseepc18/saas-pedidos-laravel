@@ -1,15 +1,28 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
-const TOKEN_STORAGE_KEY = 'techorders_token'
+const OWNER_TOKEN_KEY = 'techorders_owner_token'
+const CUSTOMER_TOKEN_KEY = 'techorders_customer_token'
 
 export function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY)
+  return localStorage.getItem(OWNER_TOKEN_KEY)
 }
 
 export function setStoredToken(token) {
   if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token)
+    localStorage.setItem(OWNER_TOKEN_KEY, token)
   } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    localStorage.removeItem(OWNER_TOKEN_KEY)
+  }
+}
+
+export function getCustomerToken() {
+  return localStorage.getItem(CUSTOMER_TOKEN_KEY)
+}
+
+export function setCustomerToken(token) {
+  if (token) {
+    localStorage.setItem(CUSTOMER_TOKEN_KEY, token)
+  } else {
+    localStorage.removeItem(CUSTOMER_TOKEN_KEY)
   }
 }
 
@@ -30,7 +43,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
     headers['Content-Type'] = 'application/json'
   }
 
-  const authToken = token ?? getStoredToken()
+  const authToken = token !== undefined ? token : getStoredToken()
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`
   }
@@ -59,8 +72,14 @@ async function request(path, { method = 'GET', body, token } = {}) {
 
 export const api = {
   health: () => request('/health', { token: '' }),
-  login: (email, password) =>
-    request('/login', { method: 'POST', body: { email, password }, token: '' }),
+
+  // Dueño de tienda (RBAC: owner)
+  login: (email, password, slug = null) =>
+    request('/login', {
+      method: 'POST',
+      body: slug ? { email, password, slug } : { email, password },
+      token: '',
+    }),
   registerTenant: (data) =>
     request('/register-tenant', { method: 'POST', body: data, token: '' }),
   logout: () => request('/logout', { method: 'POST' }),
@@ -72,18 +91,41 @@ export const api = {
   createOrder: (data) => request('/orders', { method: 'POST', body: data }),
   updateOrderStatus: (id, status) =>
     request(`/orders/${id}/status`, { method: 'PUT', body: { status } }),
-  getStorefront: (slug) => request(`/store/${encodeURIComponent(slug)}`, { token: '' }),
-  placeStorefrontOrder: (slug, data) =>
-    request(`/store/${encodeURIComponent(slug)}/orders`, {
+
+  // Tienda pública y cuentas de cliente por subdominio (RBAC: customer)
+  getStorefront: (slug) =>
+    request(`/store/${encodeURIComponent(slug)}`, { token: '' }),
+  customerRegister: (slug, data) =>
+    request(`/store/${encodeURIComponent(slug)}/register`, {
       method: 'POST',
       body: data,
       token: '',
     }),
-  trackStorefrontOrders: (slug, email) =>
-    request(
-      `/store/${encodeURIComponent(slug)}/orders?email=${encodeURIComponent(email)}`,
-      { token: '' },
-    ),
+  customerLogin: (slug, email, password) =>
+    request(`/store/${encodeURIComponent(slug)}/login`, {
+      method: 'POST',
+      body: { email, password },
+      token: '',
+    }),
+  customerMe: (slug) =>
+    request(`/store/${encodeURIComponent(slug)}/me`, {
+      token: getCustomerToken() || '',
+    }),
+  customerLogout: (slug) =>
+    request(`/store/${encodeURIComponent(slug)}/logout`, {
+      method: 'POST',
+      token: getCustomerToken() || '',
+    }),
+  placeCustomerOrder: (slug, data) =>
+    request(`/store/${encodeURIComponent(slug)}/orders`, {
+      method: 'POST',
+      body: data,
+      token: getCustomerToken() || '',
+    }),
+  getCustomerOrders: (slug) =>
+    request(`/store/${encodeURIComponent(slug)}/my-orders`, {
+      token: getCustomerToken() || '',
+    }),
 }
 
 export function formatCurrency(value) {

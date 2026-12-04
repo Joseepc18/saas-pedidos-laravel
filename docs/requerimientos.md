@@ -40,7 +40,9 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
   - Cualquier transición no permitida retorna `422 Unprocessable Entity`.
 - **RF-07 — Notificación asíncrona:** Al crear o cambiar el estado de un pedido, la API responde de inmediato sin bloquear al cliente y encola un Job en segundo plano que registra la notificación y actualiza la marca `notified_at` del pedido.
 - **RF-08 — Reinicio y recarga de datos en vivo:** El sistema permite eliminar por completo la base de datos y volver a levantar el esquema con datos iniciales consistentes mediante migraciones y seeders idempotentes (`php artisan migrate:fresh --seed`).
-- **RF-09 — Interfaz SPA operativa:** El frontend en React permite iniciar sesión con cuentas de distintas tiendas, visualizar el tenant activo, explorar el catálogo con stock actualizado, crear pedidos, ver el detalle y avanzar o cancelar estados en tiempo real.
+- **RF-09 — Interfaz SPA operativa:** El frontend en React ofrece panel administrativo por subdominio (`http://{slug}.localhost:5173/admin`) y tienda pública para clientes (`http://{slug}.localhost:5173/`).
+- **RF-10 — Registro de tiendas y subdominios:** Nuevos comercios pueden registrarse en el dominio central (`POST /api/register-tenant`) obteniendo su tenant aislado y su subdominio propio.
+- **RF-11 — Cuentas de cliente por tienda y RBAC:** Los clientes pueden registrarse e iniciar sesión exclusivamente dentro del subdominio de una tienda (`role: customer`), realizar compras con pago simulado y consultar únicamente sus propios pedidos. Un índice único compuesto `(tenant_id, email)` permite cuentas independientes por tienda. El control de acceso basado en roles (`role:owner` / `role:customer`) bloquea cualquier acceso cruzado entre roles o entre tiendas con `403 Forbidden`, y ninguna interfaz pública expone datos de terceros ni accesos administrativos.
 
 ---
 
@@ -112,3 +114,12 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Pago simulado en `OrderService` (tarjeta aprobada → `pagado` + referencia `PAY-*`, tarjeta terminada en `0000` → rechazo `422` sin descontar stock, contra entrega → `pendiente`)
 - [x] Tienda pública React en `http://{slug}.localhost:5173` con carrito, pago simulado y seguimiento de pedidos por correo
 - [x] Pruebas automatizadas (`StorefrontAndRegistrationTest.php`) cubriendo registro, pago aprobado/rechazado y aislamiento público
+
+### Fase 8 — Cuentas de Cliente por Subdominio, RBAC y Endurecimiento de Seguridad
+- [x] Migración agregando `users.role` (`owner` | `customer`), índice único compuesto `(tenant_id, email)` y `orders.customer_id` (FK)
+- [x] Middleware `EnsureUserRole` (`role:owner` / `role:customer`) como Capa 3 de seguridad (RBAC)
+- [x] Registro y autenticación de clientes aislada por subdominio (`POST /api/store/{slug}/register`, `POST /api/store/{slug}/login`, `GET /api/store/{slug}/me`, `POST /api/store/{slug}/logout`)
+- [x] Validación estricta de pertenencia al tenant en login de dueño por subdominio y en rutas de cliente (`403` ante cruce de tiendas o roles)
+- [x] Eliminación total de exposición de datos de terceros (`customers` removido de `GET /api/store/{slug}`), sin atajos demo ni accesos al panel del dueño desde la tienda pública
+- [x] Pedidos de cliente asociados a `customer_id`: cada cliente solo ve sus propios pedidos en `GET /api/store/{slug}/my-orders`
+- [x] Suite de pruebas de seguridad verificando RBAC (`403`), aislamiento entre clientes de la misma tienda, aislamiento entre tiendas y registro de mismo correo en distintos tenants

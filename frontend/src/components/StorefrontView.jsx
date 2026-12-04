@@ -5,7 +5,7 @@ import {
   formatDateTime,
   formatOrderCode,
 } from '../api/client'
-import { getCentralAppUrl } from '../utils/tenantHost'
+import { getCentralAppUrl, getTenantAdminUrl } from '../utils/tenantHost'
 
 const STATUS_META = {
   pendiente: { label: 'Pendiente', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
@@ -249,7 +249,7 @@ export default function StorefrontView({ slug }) {
             </div>
 
             <a
-              href={getCentralAppUrl()}
+              href={getTenantAdminUrl(store.tenant.slug)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]">

@@ -5,18 +5,26 @@ import Sidebar from './components/Sidebar'
 import OrdersView from './components/OrdersView'
 import CatalogView from './components/CatalogView'
 import StorefrontView from './components/StorefrontView'
-import { getSubdomainSlug } from './utils/tenantHost'
+import {
+  consumeTokenFromHash,
+  getCentralAppUrl,
+  getSubdomainSlug,
+  getTenantAdminUrl,
+  isAdminPath,
+} from './utils/tenantHost'
 
 export default function App() {
   const subdomainSlug = getSubdomainSlug()
-  if (subdomainSlug) {
+  const adminMode = isAdminPath()
+
+  if (subdomainSlug && !adminMode) {
     return <StorefrontView slug={subdomainSlug} />
   }
 
-  return <AdminApp />
+  return <AdminApp expectedSlug={subdomainSlug} />
 }
 
-function AdminApp() {
+function AdminApp({ expectedSlug }) {
   const [session, setSession] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
   const [activeTab, setActiveTab] = useState('orders')
@@ -59,14 +67,26 @@ function AdminApp() {
   }, [showToast])
 
   useEffect(() => {
-    const token = getStoredToken()
+    const hashToken = consumeTokenFromHash()
+    if (hashToken) {
+      setStoredToken(hashToken)
+    }
+
+    const token = hashToken || getStoredToken()
     if (!token) {
       setCheckingSession(false)
       return
     }
+
     api
       .me()
       .then((data) => {
+        const tenantSlug = data.tenant?.slug
+        if (tenantSlug && expectedSlug !== tenantSlug) {
+          setStoredToken(null)
+          window.location.href = getTenantAdminUrl(tenantSlug, token)
+          return
+        }
         setSession({ user: data.user, tenant: data.tenant })
       })
       .catch(() => {
@@ -74,7 +94,7 @@ function AdminApp() {
         setSession(null)
       })
       .finally(() => setCheckingSession(false))
-  }, [])
+  }, [expectedSlug])
 
   useEffect(() => {
     if (session) {
@@ -83,6 +103,12 @@ function AdminApp() {
   }, [session, loadWorkspaceData])
 
   function handleLoginSuccess(data) {
+    const tenantSlug = data.tenant?.slug
+    if (tenantSlug && expectedSlug !== tenantSlug) {
+      setStoredToken(null)
+      window.location.href = getTenantAdminUrl(tenantSlug, data.token)
+      return
+    }
     setStoredToken(data.token)
     setSession({ user: data.user, tenant: data.tenant })
     setActiveTab('orders')
@@ -99,6 +125,9 @@ function AdminApp() {
       setSession(null)
       setOrders([])
       setProducts([])
+      if (expectedSlug) {
+        window.location.href = getCentralAppUrl()
+      }
     }
   }
 
@@ -177,7 +206,7 @@ function AdminApp() {
                 {session.tenant?.name}
               </span>
               <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
-                PostgreSQL · ACID TX
+                {session.tenant?.slug}.localhost/admin
               </span>
             </div>
 

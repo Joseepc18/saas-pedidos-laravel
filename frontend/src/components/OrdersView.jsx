@@ -211,20 +211,20 @@ export default function OrdersView({
         </button>
       </section>
 
-      {/* Split Content: Table (68%) + Detail Panel (32%) */}
-      <section className="flex flex-col xl:flex-row gap-6 items-start">
-        <div className="w-full xl:w-[66%] bg-white border border-[#E4E4DF] rounded-[8px] overflow-hidden">
+      {/* Split Content: Table + Detail Panel */}
+      <section className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_330px] 2xl:grid-cols-[minmax(0,1fr)_370px] gap-5 items-start">
+        <div className="min-w-0 bg-white border border-[#E4E4DF] rounded-[8px] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E4E4DF] bg-[#F7F7F4] text-[11px] font-mono font-medium text-[#5C606A] uppercase tracking-wider">
-                  <th className="py-3 px-3">ID</th>
-                  <th className="py-3 px-3">Cliente</th>
-                  <th className="py-3 px-3">Productos</th>
-                  <th className="py-3 px-3 text-right">Total</th>
-                  <th className="py-3 px-3">Estado</th>
-                  <th className="py-3 px-3">Notif.</th>
-                  <th className="py-3 px-3 text-right">Acciones</th>
+                  <th className="py-3 px-2.5">ID</th>
+                  <th className="py-3 px-2.5">Cliente</th>
+                  <th className="py-3 px-2.5 hidden 2xl:table-cell">Productos</th>
+                  <th className="py-3 px-2.5 text-right">Total</th>
+                  <th className="py-3 px-2.5">Estado</th>
+                  <th className="py-3 px-2.5">Notif.</th>
+                  <th className="py-3 px-2.5 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E4E4DF] text-sm">
@@ -255,60 +255,75 @@ export default function OrdersView({
                         }`}
                       >
                         <td
-                          className={`py-3 px-3 font-mono font-semibold whitespace-nowrap ${
+                          className={`py-2.5 px-2.5 font-mono text-xs font-semibold whitespace-nowrap ${
                             isSelected ? 'text-[#1D4ED8]' : 'text-[#111318]'
                           }`}
                         >
                           {formatOrderCode(order.id)}
                         </td>
-                        <td className="py-3 px-3 font-medium text-[#111318] whitespace-nowrap">
-                          {order.customer_name}
+                        <td className="py-2.5 px-2.5 max-w-[140px]">
+                          <p className="font-medium text-xs sm:text-sm text-[#111318] truncate">
+                            {order.customer_name}
+                          </p>
+                          <p
+                            className="text-[11px] text-[#5C606A] truncate 2xl:hidden"
+                            title={itemsSummary}
+                          >
+                            {itemsSummary || '—'}
+                          </p>
                         </td>
                         <td
-                          className="py-3 px-3 text-xs text-[#5C606A] max-w-[165px] truncate"
+                          className="py-2.5 px-2.5 text-xs text-[#5C606A] max-w-[165px] truncate hidden 2xl:table-cell"
                           title={itemsSummary}
                         >
                           {itemsSummary || '—'}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-medium tabular-nums text-[#111318] whitespace-nowrap">
+                        <td className="py-2.5 px-2.5 text-right font-mono text-xs font-medium tabular-nums text-[#111318] whitespace-nowrap">
                           {formatCurrency(order.total)}
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2.5 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${meta.badge}`}
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${meta.badge}`}
                           >
                             {meta.label}
                           </span>
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2.5 whitespace-nowrap">
                           {order.notified_at ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="material-symbols-outlined text-[14px]">
+                            <span
+                              title={`Notificado: ${formatDateTime(order.notified_at)}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            >
+                              <span className="material-symbols-outlined text-[13px]">
                                 check_circle
                               </span>
-                              <span>Notificado</span>
+                              <span className="hidden 2xl:inline">Notificado</span>
+                              <span className="2xl:hidden">OK</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
-                              <span className="material-symbols-outlined text-[14px]">
+                            <span
+                              title="En cola de notificaciones"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200"
+                            >
+                              <span className="material-symbols-outlined text-[13px]">
                                 schedule
                               </span>
-                              <span>En cola</span>
+                              <span>Cola</span>
                             </span>
                           )}
                         </td>
                         <td
-                          className="py-3 px-3 text-right whitespace-nowrap"
+                          className="py-2.5 px-2.5 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {nextStep || canCancel(order) ? (
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-1">
                               {nextStep && (
                                 <button
                                   type="button"
                                   disabled={busy}
                                   onClick={() => onTransitionStatus(order.id, nextStep)}
-                                  className="px-2.5 py-1 rounded text-xs font-medium bg-[#1D4ED8] hover:bg-[#1e40af] text-white transition-colors cursor-pointer disabled:opacity-50"
+                                  className="px-2 py-1 rounded text-[11px] font-medium bg-[#1D4ED8] hover:bg-[#1e40af] text-white transition-colors cursor-pointer disabled:opacity-50"
                                 >
                                   {meta.nextActionLabel || STATUS_META[nextStep].label}
                                 </button>
@@ -318,15 +333,15 @@ export default function OrdersView({
                                   type="button"
                                   disabled={busy}
                                   onClick={() => onTransitionStatus(order.id, 'cancelado')}
-                                  className="px-2 py-1 rounded text-xs font-medium bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors cursor-pointer disabled:opacity-50"
+                                  className="px-2 py-1 rounded text-[11px] font-medium bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors cursor-pointer disabled:opacity-50"
                                 >
                                   Cancelar
                                 </button>
                               )}
                             </div>
                           ) : (
-                            <span className="font-mono text-xs text-[#5C606A]">
-                              Estado final
+                            <span className="font-mono text-[11px] text-[#5C606A]">
+                              Final
                             </span>
                           )}
                         </td>
@@ -340,7 +355,7 @@ export default function OrdersView({
         </div>
 
         {/* Detail Drawer/Panel */}
-        <aside className="w-full xl:w-[34%] bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-5">
+        <aside className="w-full bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-5">
           {!selectedOrder ? (
             <div className="py-12 text-center text-sm text-[#5C606A]">
               Selecciona un pedido de la tabla para ver su detalle y máquina de estados.
@@ -379,7 +394,7 @@ export default function OrdersView({
                     <span>Pedido cancelado — inventario restaurado mediante transacción SQL.</span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-1.5 text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2 text-center">
                     {FLOW_STEPS.map((step, idx) => {
                       const currentIdx = FLOW_STEPS.indexOf(selectedOrder.status)
                       const isCurrent = idx === currentIdx
@@ -387,7 +402,7 @@ export default function OrdersView({
                       return (
                         <div
                           key={step}
-                          className={`p-2 rounded-[6px] border text-[11px] font-medium ${
+                          className={`px-2.5 py-2 rounded-[6px] border text-xs font-medium truncate ${
                             isCurrent
                               ? 'bg-blue-50 border-[#1D4ED8] text-[#1D4ED8] font-semibold'
                               : isCompleted
@@ -395,6 +410,9 @@ export default function OrdersView({
                                 : 'bg-[#F7F7F4] border-[#E4E4DF] text-[#5C606A]'
                           }`}
                         >
+                          <span className="font-mono text-[10px] opacity-70 mr-1">
+                            {idx + 1}.
+                          </span>
                           {STATUS_META[step].label}
                         </div>
                       )

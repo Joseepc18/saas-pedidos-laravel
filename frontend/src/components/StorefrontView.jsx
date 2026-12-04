@@ -71,6 +71,7 @@ export default function StorefrontView({ slug }) {
         setCustomerToken(null)
         setCustomer(null)
         setMyOrders([])
+        setLastCreatedOrder(null)
       }
     } finally {
       setLoadingOrders(false)
@@ -132,6 +133,8 @@ export default function StorefrontView({ slug }) {
 
       setCustomerToken(data.token)
       setCustomer(data.user)
+      setLastCreatedOrder(null)
+      setCheckoutError('')
       setAuthModalMode(null)
       await loadMyOrders()
     } catch (err) {
@@ -150,6 +153,9 @@ export default function StorefrontView({ slug }) {
       setCustomerToken(null)
       setCustomer(null)
       setMyOrders([])
+      setLastCreatedOrder(null)
+      setCart([])
+      setCheckoutError('')
       setTab('shop')
     }
   }
@@ -226,6 +232,7 @@ export default function StorefrontView({ slug }) {
       if (err.status === 401 || err.status === 403) {
         setCustomerToken(null)
         setCustomer(null)
+        setLastCreatedOrder(null)
         openAuthModal('login')
       } else {
         setCheckoutError(err.message || 'No se pudo completar el pedido.')

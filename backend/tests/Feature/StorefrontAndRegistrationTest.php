@@ -459,4 +459,36 @@ class StorefrontAndRegistrationTest extends TestCase
             ->assertJsonPath('data.0.orders_count', 1)
             ->assertJsonPath('data.0.total_spent', 170);
     }
+
+    public function test_duplicate_sku_returns_spanish_validation_message_per_tenant(): void
+    {
+        $norte = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
+        $owner = User::create([
+            'tenant_id' => $norte->id,
+            'role' => 'owner',
+            'name' => 'Ana Torres',
+            'email' => 'admin@tiendanorte.test',
+            'password' => Hash::make('password'),
+        ]);
+
+        Product::create([
+            'tenant_id' => $norte->id,
+            'name' => 'Producto Existente',
+            'sku' => 'QA-001',
+            'price' => 50.00,
+            'stock' => 5,
+        ]);
+
+        $token = $owner->createToken('owner')->plainTextToken;
+
+        $this->withToken($token)
+            ->postJson('/api/products', [
+                'name' => 'Producto Duplicado',
+                'sku' => 'QA-001',
+                'price' => 60.00,
+                'stock' => 3,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.sku.0', 'Ya existe un producto con ese SKU en tu tienda.');
+    }
 }

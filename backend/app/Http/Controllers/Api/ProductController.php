@@ -22,11 +22,13 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request): JsonResponse
     {
-        $data = $request->safe()->except('image');
+        $data = $request->safe()->except(['image', 'image_url']);
 
         if ($request->hasFile('image')) {
             $storedPath = $request->file('image')->store('products', 'public');
             $data['image_path'] = '/storage/'.$storedPath;
+        } elseif ($imageUrl = $request->validated('image_url')) {
+            $data['image_path'] = trim($imageUrl);
         }
 
         $product = Product::create($data);

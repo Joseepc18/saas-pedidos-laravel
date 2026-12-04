@@ -19,7 +19,9 @@ export default function CatalogView({
     price: '',
     stock: '10',
   })
+  const [imageMode, setImageMode] = useState('file')
   const [imageFile, setImageFile] = useState(null)
+  const [imageUrlInput, setImageUrlInput] = useState('')
   const [imagePreview, setImagePreview] = useState('')
   const [savingProduct, setSavingProduct] = useState(false)
   const [productError, setProductError] = useState('')
@@ -131,15 +133,19 @@ export default function CatalogView({
       formData.append('sku', productForm.sku.trim().toUpperCase())
       formData.append('price', String(Number(productForm.price)))
       formData.append('stock', String(Number(productForm.stock)))
-      if (imageFile) {
+      if (imageMode === 'file' && imageFile) {
         formData.append('image', imageFile)
+      } else if (imageMode === 'url' && imageUrlInput.trim()) {
+        formData.append('image_url', imageUrlInput.trim())
       }
 
       await onCreateProduct(formData)
       setProductForm({ name: '', sku: '', price: '', stock: '10' })
       if (imagePreview) URL.revokeObjectURL(imagePreview)
       setImageFile(null)
+      setImageUrlInput('')
       setImagePreview('')
+      setImageMode('file')
       setShowProductModal(false)
     } catch (err) {
       setProductError(err.message || 'No se pudo crear el producto.')
@@ -541,24 +547,74 @@ export default function CatalogView({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#5C606A] mb-1">
-                  Imagen del producto (opcional · JPG, PNG o WebP, máx. 2 MB)
-                </label>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleImageChange}
-                  className="w-full text-xs text-[#5C606A] file:mr-3 file:py-1.5 file:px-3 file:rounded-[5px] file:border file:border-[#E4E4DF] file:bg-[#F7F7F4] file:text-xs file:font-medium file:text-[#111318] hover:file:bg-blue-50 cursor-pointer"
-                />
-                {imagePreview && (
-                  <div className="mt-2.5 rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
-                    <img
-                      src={imagePreview}
-                      alt="Vista previa"
-                      className="h-full w-full object-contain"
-                    />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-medium text-[#5C606A]">
+                    Imagen del producto (opcional)
+                  </label>
+                  <div className="inline-flex p-0.5 rounded-[5px] bg-[#F7F7F4] border border-[#E4E4DF] text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setImageMode('file')}
+                      className={`px-2 py-0.5 rounded-[4px] font-medium cursor-pointer ${
+                        imageMode === 'file'
+                          ? 'bg-white text-[#111318] shadow-xs'
+                          : 'text-[#5C606A]'
+                      }`}
+                    >
+                      Subir archivo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImageMode('url')}
+                      className={`px-2 py-0.5 rounded-[4px] font-medium cursor-pointer ${
+                        imageMode === 'url'
+                          ? 'bg-white text-[#111318] shadow-xs'
+                          : 'text-[#5C606A]'
+                      }`}
+                    >
+                      Desde URL
+                    </button>
                   </div>
+                </div>
+
+                {imageMode === 'file' ? (
+                  <>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleImageChange}
+                      className="w-full text-xs text-[#5C606A] file:mr-3 file:py-1.5 file:px-3 file:rounded-[5px] file:border file:border-[#E4E4DF] file:bg-[#F7F7F4] file:text-xs file:font-medium file:text-[#111318] hover:file:bg-blue-50 cursor-pointer"
+                    />
+                    {imagePreview && (
+                      <div className="rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
+                        <img
+                          src={imagePreview}
+                          alt="Vista previa"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <input
+                      type="url"
+                      value={imageUrlInput}
+                      onChange={(e) => setImageUrlInput(e.target.value)}
+                      placeholder="https://ejemplo.com/producto.jpg"
+                      className="w-full px-3 py-2 text-xs font-mono border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                    {imageUrlInput.trim().startsWith('http') && (
+                      <div className="rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
+                        <img
+                          src={imageUrlInput.trim()}
+                          alt="Vista previa URL"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 

@@ -278,5 +278,28 @@ class StorefrontAndRegistrationTest extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['image']);
+
+        // URL externa válida https:// se guarda correctamente y URL insegura se rechaza (422)
+        $this->withToken($token)
+            ->postJson('/api/products', [
+                'name' => 'Monitor URL',
+                'sku' => 'TN-IMG-003',
+                'price' => 299.99,
+                'stock' => 6,
+                'image_url' => 'https://example.com/monitor.jpg',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.image_url', 'https://example.com/monitor.jpg');
+
+        $this->withToken($token)
+            ->postJson('/api/products', [
+                'name' => 'URL Insegura',
+                'sku' => 'TN-IMG-004',
+                'price' => 50,
+                'stock' => 1,
+                'image_url' => 'javascript:alert(1)',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['image_url']);
     }
 }

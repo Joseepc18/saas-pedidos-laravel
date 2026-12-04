@@ -48,9 +48,9 @@ docker compose up -d --build
 
 Al iniciar, el contenedor `backend` configura `.env`, instala dependencias si faltan y ejecuta automáticamente `php artisan migrate --seed --force` sobre PostgreSQL.
 
-- **Panel central (Dueño / Registro de tiendas):** `http://localhost:5173`
-- **Tienda pública Tienda Norte (Clientes):** `http://tienda-norte.localhost:5173`
-- **Tienda pública Tienda Sur (Clientes):** `http://tienda-sur.localhost:5173`
+- **Dominio central (Login / Registro de tiendas):** `http://localhost:5173`
+- **Panel del dueño por subdominio:** `http://{slug}.localhost:5173/admin` *(ej. `http://tienda-norte.localhost:5173/admin`)*
+- **Tienda pública por subdominio (Clientes):** `http://{slug}.localhost:5173/` *(ej. `http://tienda-norte.localhost:5173/`, `http://tienda-sur.localhost:5173/`)*
 - **Backend API (Laravel):** `http://localhost:8000/api`
 - **pgAdmin 4 (PostgreSQL):** `http://localhost:5050` *(servidor preconfigurado `SaaS Pedidos (PostgreSQL 16)`, contraseña BD: `secret`)*
 

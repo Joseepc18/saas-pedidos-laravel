@@ -97,10 +97,10 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Servicio `queue` corriendo `php artisan queue:work` en Docker, registrando en log y actualizando `orders.notified_at`
 
 ### Fase 6 — Frontend SPA (React) y Pruebas
-- [ ] Cliente HTTP en `frontend/src/api/` enviando `Authorization: Bearer <token>` y JSON
-- [ ] Pantalla de Login con selector rápido de credenciales demo (`tienda_norte` / `tienda_sur`)
-- [ ] Vista de catálogo de productos con stock en vivo y formulario para agregar producto
-- [ ] Vista de creación de pedido con múltiples ítems y manejo claro de errores de validación/stock
-- [ ] Listado y detalle de pedidos con botones de transición de estado válidos e indicador de notificación asíncrona
-- [ ] Feature Tests en Laravel verificando: auth 401, aislamiento entre tenants, creación con descuento de stock, rollback por stock insuficiente, máquina de estados, devolución de stock al cancelar y despacho de Job
-- [ ] Prueba completa en vivo de `migrate:fresh --seed` y verificación extremo a extremo
+- [x] Cliente HTTP en `frontend/src/api/` enviando `Authorization: Bearer <token>` y JSON
+- [x] Pantalla de Login con selector rápido de credenciales demo (`tienda_norte` / `tienda_sur`)
+- [x] Vista de catálogo de productos con stock en vivo y formulario para agregar producto
+- [x] Vista de creación de pedido con múltiples ítems y manejo claro de errores de validación/stock
+- [x] Listado y detalle de pedidos con botones de transición de estado válidos e indicador de notificación asíncrona
+- [x] Feature Tests en Laravel verificando: auth 401, aislamiento entre tenants, creación con descuento de stock, rollback por stock insuficiente, máquina de estados, devolución de stock al cancelar y despacho de Job
+- [x] Prueba completa en vivo de `migrate:fresh --seed` y verificación extremo a extremo

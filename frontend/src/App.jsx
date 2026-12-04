@@ -1,62 +1,235 @@
-import { useEffect, useState } from 'react'
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+import { useCallback, useEffect, useState } from 'react'
+import { api, getStoredToken, setStoredToken } from './api/client'
+import LoginView from './components/LoginView'
+import Sidebar from './components/Sidebar'
+import OrdersView from './components/OrdersView'
+import CatalogView from './components/CatalogView'
 
 export default function App() {
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState(null)
+  const [session, setSession] = useState(null)
+  const [checkingSession, setCheckingSession] = useState(true)
+  const [activeTab, setActiveTab] = useState('orders')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [orders, setOrders] = useState([])
+  const [products, setProducts] = useState([])
+  const [loadingData, setLoadingData] = useState(false)
+  const [updatingOrderId, setUpdatingOrderId] = useState(null)
+  const [toast, setToast] = useState(null)
 
-  useEffect(() => {
-    fetch(`${API_URL}/health`, {
-      headers: { Accept: 'application/json' },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then(setHealth)
-      .catch((err) => setError(err.message))
+  const showToast = useCallback((type, message) => {
+    setToast({ type, message })
   }, [])
 
-  return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
-        <span className="inline-block rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-300">
-          Arquitectura Desacoplada · React + Laravel + PostgreSQL
-        </span>
-        <h1 className="mt-4 text-2xl font-bold text-white">
-          SaaS de Procesamiento de Pedidos
-        </h1>
-        <p className="mt-2 text-sm text-slate-400">
-          Plataforma multitenant para tiendas de tecnología y electrónica.
-        </p>
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = setTimeout(() => setToast(null), 4000)
+    return () => clearTimeout(timer)
+  }, [toast])
 
-        <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950 p-4 text-sm">
-          <div className="font-semibold text-slate-300">Estado de la API</div>
-          {error && (
-            <p className="mt-2 text-rose-400">Sin conexión con el backend: {error}</p>
-          )}
-          {!error && !health && (
-            <p className="mt-2 text-slate-400">Verificando conexión...</p>
-          )}
-          {health && (
-            <dl className="mt-3 space-y-1 text-slate-300">
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Servicio:</dt>
-                <dd className="font-medium text-emerald-400">{health.status}</dd>
+  const loadWorkspaceData = useCallback(async () => {
+    setLoadingData(true)
+    try {
+      const [ordersRes, productsRes] = await Promise.all([
+        api.getOrders(),
+        api.getProducts(),
+      ])
+      setOrders(ordersRes.data || [])
+      setProducts(productsRes.data || [])
+    } catch (err) {
+      if (err.status === 401) {
+        setStoredToken(null)
+        setSession(null)
+      } else {
+        showToast('error', err.message || 'Error al cargar los datos.')
+      }
+    } finally {
+      setLoadingData(false)
+    }
+  }, [showToast])
+
+  useEffect(() => {
+    const token = getStoredToken()
+    if (!token) {
+      setCheckingSession(false)
+      return
+    }
+    api
+      .me()
+      .then((data) => {
+        setSession({ user: data.user, tenant: data.tenant })
+      })
+      .catch(() => {
+        setStoredToken(null)
+        setSession(null)
+      })
+      .finally(() => setCheckingSession(false))
+  }, [])
+
+  useEffect(() => {
+    if (session) {
+      loadWorkspaceData()
+    }
+  }, [session, loadWorkspaceData])
+
+  function handleLoginSuccess(data) {
+    setStoredToken(data.token)
+    setSession({ user: data.user, tenant: data.tenant })
+    setActiveTab('orders')
+    setSearchQuery('')
+  }
+
+  async function handleLogout() {
+    try {
+      await api.logout()
+    } catch {
+      // Token may already be expired or wiped after migrate:fresh
+    } finally {
+      setStoredToken(null)
+      setSession(null)
+      setOrders([])
+      setProducts([])
+    }
+  }
+
+  async function handleCreateOrder(payload) {
+    const res = await api.createOrder(payload)
+    showToast(
+      'success',
+      `Pedido #${String(res.data.id).padStart(3, '0')} creado. Stock descontado y notificación en cola.`,
+    )
+    await loadWorkspaceData()
+    setActiveTab('orders')
+    setTimeout(() => {
+      loadWorkspaceData()
+    }, 2500)
+  }
+
+  async function handleCreateProduct(payload) {
+    const res = await api.createProduct(payload)
+    showToast('success', `Producto ${res.data.sku} agregado al catálogo.`)
+    await loadWorkspaceData()
+  }
+
+  async function handleTransitionStatus(orderId, nextStatus) {
+    setUpdatingOrderId(orderId)
+    try {
+      await api.updateOrderStatus(orderId, nextStatus)
+      showToast(
+        'success',
+        nextStatus === 'cancelado'
+          ? 'Pedido cancelado y stock restaurado en PostgreSQL.'
+          : `Pedido actualizado a estado "${nextStatus}".`,
+      )
+      await loadWorkspaceData()
+      setTimeout(() => {
+        loadWorkspaceData()
+      }, 2500)
+    } catch (err) {
+      showToast('error', err.message || 'No se pudo cambiar el estado.')
+    } finally {
+      setUpdatingOrderId(null)
+    }
+  }
+
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] text-sm font-mono text-[#5C606A]">
+        Verificando sesión...
+      </div>
+    )
+  }
+
+  if (!session) {
+    return <LoginView onLoginSuccess={handleLoginSuccess} />
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F7F7F4] text-[#111318]">
+      <Sidebar
+        tenant={session.tenant}
+        user={session.user}
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab)
+          setSearchQuery('')
+        }}
+        ordersCount={orders.length}
+        productsCount={products.length}
+        onLogout={handleLogout}
+      />
+
+      <div className="ml-60 min-h-screen flex flex-col">
+        <header className="sticky top-0 w-full bg-white/95 backdrop-blur-sm border-b border-[#E4E4DF] z-20">
+          <div className="flex justify-between items-center w-full px-6 py-3">
+            <div className="flex items-center gap-3">
+              <span className="text-lg font-display font-bold text-[#111318] tracking-tight">
+                {session.tenant?.name}
+              </span>
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
+                PostgreSQL · ACID TX
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="relative w-64">
+                <span className="material-symbols-outlined text-[18px] text-[#5C606A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    activeTab === 'orders'
+                      ? 'Buscar pedido, cliente o SKU...'
+                      : 'Buscar SKU o producto...'
+                  }
+                  className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#F7F7F4] border border-[#E4E4DF] rounded-[6px] text-[#111318] placeholder:text-[#5C606A] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
+                />
               </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Base de datos:</dt>
-                <dd className="font-medium text-emerald-400">{health.database}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Entorno:</dt>
-                <dd className="font-mono text-xs text-slate-300">{health.app}</dd>
-              </div>
-            </dl>
+            </div>
+          </div>
+        </header>
+
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 max-w-md">
+            <div
+              className={`flex items-center gap-2.5 px-4 py-3 rounded-[8px] border shadow-lg text-sm font-medium ${
+                toast.type === 'error'
+                  ? 'bg-red-50 border-red-200 text-red-800'
+                  : 'bg-[#111318] border-[#232730] text-white'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                {toast.type === 'error' ? 'error' : 'check_circle'}
+              </span>
+              <span>{toast.message}</span>
+            </div>
+          </div>
+        )}
+
+        <main className="p-6 lg:p-8 max-w-[1520px] w-full mx-auto flex-1">
+          {activeTab === 'orders' ? (
+            <OrdersView
+              orders={orders}
+              products={products}
+              searchQuery={searchQuery}
+              loading={loadingData}
+              updatingOrderId={updatingOrderId}
+              onRefresh={loadWorkspaceData}
+              onTransitionStatus={handleTransitionStatus}
+              onGoNewOrder={() => setActiveTab('catalog')}
+            />
+          ) : (
+            <CatalogView
+              products={products}
+              searchQuery={searchQuery}
+              onCreateOrder={handleCreateOrder}
+              onCreateProduct={handleCreateProduct}
+            />
           )}
-        </div>
-      </section>
-    </main>
+        </main>
+      </div>
+    </div>
   )
 }

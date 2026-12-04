@@ -58,12 +58,12 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 ## 5. Checklist de implementación
 
 ### Fase 1 — Infraestructura Docker y base de proyectos
-- [ ] `docker-compose.yml` con servicios `backend`, `queue`, `frontend` y `db` (PostgreSQL 16 con healthcheck)
-- [ ] `docker/backend/Dockerfile` con PHP 8.4-cli-alpine, extensiones `pdo_pgsql`, `intl`, `zip` y Composer
-- [ ] Proyecto Laravel 13 inicializado en `backend/` y conectado a PostgreSQL (`DB_CONNECTION=pgsql`)
-- [ ] Laravel Sanctum instalado y rutas API (`routes/api.php`) habilitadas
-- [ ] Proyecto React + Vite + Tailwind CSS inicializado en `frontend/`
-- [ ] CORS configurado en backend para aceptar peticiones desde el frontend
+- [x] `docker-compose.yml` con servicios `backend`, `queue`, `frontend` y `db` (PostgreSQL 16 con healthcheck)
+- [x] `docker/backend/Dockerfile` con PHP 8.4-cli-alpine, extensiones `pdo_pgsql`, `intl`, `zip` y Composer
+- [x] Proyecto Laravel 13 inicializado en `backend/` y conectado a PostgreSQL (`DB_CONNECTION=pgsql`)
+- [x] Laravel Sanctum instalado y rutas API (`routes/api.php`) habilitadas
+- [x] Proyecto React + Vite + Tailwind CSS inicializado en `frontend/`
+- [x] CORS configurado en backend para aceptar peticiones desde el frontend
 
 ### Fase 2 — Modelado de datos, Migraciones, Seeders y ORM Eloquent
 - [ ] Migración `tenants` (`id`, `name`, `slug` único, timestamps)

@@ -23,10 +23,13 @@ Sistema SaaS multitenant de arquitectura desacoplada para la gestión de inventa
 
 ```text
 saas-pedidos-laravel/
-├── docker-compose.yml        # Servicios backend, queue, frontend y db
+├── docker-compose.yml        # Servicios backend, queue, frontend, db y pgadmin
 ├── docker/
-│   └── backend/
-│       └── Dockerfile        # PHP 8.4 + extensiones PostgreSQL + Composer
+│   ├── backend/
+│   │   ├── Dockerfile        # PHP 8.4 + extensiones PostgreSQL + Composer
+│   │   └── entrypoint.sh     # Arranque automático (env, vendor, migrate --seed)
+│   └── pgadmin/
+│       └── servers.json      # Servidor PostgreSQL preconfigurado en pgAdmin
 ├── backend/                  # API RESTful en Laravel 13
 ├── frontend/                 # Cliente SPA en React + Vite
 ├── docs/
@@ -35,35 +38,32 @@ saas-pedidos-laravel/
 └── README.md
 ```
 
-## Puesta en marcha (Docker)
+## Puesta en marcha (un solo comando)
 
-> Requisitos: Docker Desktop activo y puertos `8000`, `5173` y `5432` disponibles.
+> Requisitos: Docker Desktop activo y puertos `8000`, `5173`, `5432` y `5050` disponibles.
 
 ```bash
-# 1. Construir y levantar los servicios
 docker compose up -d --build
-
-# 2. Ejecutar migraciones y cargar datos iniciales
-docker compose exec -T backend php artisan migrate --seed
 ```
+
+Al iniciar, el contenedor `backend` configura `.env`, instala dependencias si faltan y ejecuta automáticamente `php artisan migrate --seed --force` sobre PostgreSQL.
 
 - **Frontend (React):** `http://localhost:5173`
 - **Backend API (Laravel):** `http://localhost:8000/api`
+- **pgAdmin 4 (PostgreSQL):** `http://localhost:5050` *(servidor preconfigurado `SaaS Pedidos (PostgreSQL 16)`, contraseña BD: `secret`)*
 
 ## Borrar datos y recargar desde cero
 
-Para vaciar todas las tablas, volver a ejecutar las migraciones y recargar los datos iniciales en segundos:
+Opción rápida (en 2 segundos, sin reiniciar contenedores):
 
 ```bash
 docker compose exec -T backend php artisan migrate:fresh --seed
 ```
 
-Para un reinicio completo incluyendo el volumen de PostgreSQL:
+Opción completa (borrando incluso el volumen de PostgreSQL y levantando todo automático):
 
 ```bash
-docker compose down -v
-docker compose up -d
-docker compose exec -T backend php artisan migrate --seed
+docker compose down -v && docker compose up -d
 ```
 
 ## Credenciales de demostración (Seeder)

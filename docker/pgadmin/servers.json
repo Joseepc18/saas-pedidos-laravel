@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "SaaS Pedidos (PostgreSQL 16)",
+      "Group": "Servers",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "saas_pedidos",
+      "Username": "pedidos",
+      "SSLMode": "prefer"
+    }
+  }
+}

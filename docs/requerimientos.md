@@ -66,14 +66,14 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] CORS configurado en backend para aceptar peticiones desde el frontend
 
 ### Fase 2 — Modelado de datos, Migraciones, Seeders y ORM Eloquent
-- [ ] Migración `tenants` (`id`, `name`, `slug` único, timestamps)
-- [ ] Migración agregando `tenant_id` (FK) a `users`
-- [ ] Migración `products` (`id`, `tenant_id` FK, `name`, `sku`, `price`, `stock`, timestamps)
-- [ ] Migración `orders` (`id`, `tenant_id` FK, `user_id` FK, `customer_name`, `status`, `total`, `notified_at`, timestamps)
-- [ ] Migración `order_items` (`id`, `order_id` FK, `product_id` FK, `quantity`, `unit_price`, `subtotal`, timestamps)
-- [ ] Modelos Eloquent (`Tenant`, `User`, `Product`, `Order`, `OrderItem`) con relaciones `hasMany`/`belongsTo` y casts
-- [ ] `DatabaseSeeder` idempotente con 2 tiendas de tecnología (`tienda_norte` — Tienda Norte Tech con laptops, monitores, teclados, mouses e impresoras; `tienda_sur` — Tienda Sur Móvil con smartphones, tablets, audífonos, cargadores y smartwatches), usuarios, stock y pedidos de muestra
-- [ ] Verificado `php artisan migrate:fresh --seed` limpio y repetible
+- [x] Migración `tenants` (`id`, `name`, `slug` único, timestamps)
+- [x] Migración agregando `tenant_id` (FK) a `users`
+- [x] Migración `products` (`id`, `tenant_id` FK, `name`, `sku`, `price`, `stock`, timestamps)
+- [x] Migración `orders` (`id`, `tenant_id` FK, `user_id` FK, `customer_name`, `status`, `total`, `notified_at`, timestamps)
+- [x] Migración `order_items` (`id`, `order_id` FK, `product_id` FK, `quantity`, `unit_price`, `subtotal`, timestamps)
+- [x] Modelos Eloquent (`Tenant`, `User`, `Product`, `Order`, `OrderItem`) con relaciones `hasMany`/`belongsTo` y casts
+- [x] `DatabaseSeeder` idempotente con 2 tiendas de tecnología (`tienda_norte` — Tienda Norte Tech con laptops, monitores, teclados, mouses e impresoras; `tienda_sur` — Tienda Sur Móvil con smartphones, tablets, audífonos, cargadores y smartwatches), usuarios, stock y pedidos de muestra
+- [x] Verificado `php artisan migrate:fresh --seed` limpio y repetible
 
 ### Fase 3 — Seguridad: Autenticación (Capa 1) y Multitenant (Capa 2)
 - [ ] `App\Tenancy\TenantManager` registrado como singleton en `AppServiceProvider`

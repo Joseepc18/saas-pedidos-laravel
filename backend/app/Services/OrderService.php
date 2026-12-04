@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Jobs\SendOrderNotificationJob;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -79,6 +80,8 @@ class OrderService
                 $products->get($productId)->decrement('stock', $quantity);
             }
 
+            SendOrderNotificationJob::dispatch($order->id, 'order.created')->afterCommit();
+
             return $order->load(['items.product', 'user']);
         });
     }
@@ -125,6 +128,11 @@ class OrderService
             }
 
             $lockedOrder->update(['status' => $nextStatus]);
+
+            SendOrderNotificationJob::dispatch(
+                $lockedOrder->id,
+                "order.status.{$nextStatus->value}",
+            )->afterCommit();
 
             return $lockedOrder->load(['items.product', 'user']);
         });

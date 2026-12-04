@@ -19,6 +19,7 @@ backend/storage/framework/views/*
 backend/bootstrap/cache/*.php
 !backend/bootstrap/cache/.gitignore
 frontend/dist/
+frontend/.vite/
 
 # Logs y temporales
 *.log

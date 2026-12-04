@@ -93,6 +93,14 @@ export const api = {
   me: () => request('/me'),
   getProducts: () => request('/products'),
   createProduct: (data) => request('/products', { method: 'POST', body: data }),
+  updateProduct: (id, data) => {
+    if (data instanceof FormData) {
+      data.append('_method', 'PUT')
+      return request(`/products/${id}`, { method: 'POST', body: data })
+    }
+    return request(`/products/${id}`, { method: 'PUT', body: data })
+  },
+  getCustomers: () => request('/customers'),
   getOrders: () => request('/orders'),
   getOrder: (id) => request(`/orders/${id}`),
   createOrder: (data) => request('/orders', { method: 'POST', body: data }),

@@ -126,7 +126,16 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 
 ### Fase 9 — Imágenes de Productos y Almacenamiento Público
 - [x] Migración agregando `products.image_path` (solo ruta relativa en PostgreSQL, nunca binarios)
-- [x] Subida validada de imágenes (`JPG`, `PNG`, `WebP`, máx. 2 MB) vía `Storage::disk('public')` + `php artisan storage:link` automático en `entrypoint.sh`
+- [x] Subida validada de imágenes (`JPG`, `PNG`, `WebP`, máx. 2 MB) vía `Storage::disk('public')` + soporte opcional de URL externa `http/https` + `php artisan storage:link` automático en `entrypoint.sh`
 - [x] 10 imágenes locales de catálogo en `backend/public/images/products/` integradas en `DatabaseSeeder` (100% offline y reproducibles)
-- [x] Selector de imagen con vista previa en el modal de nuevo producto, miniaturas en el catálogo del dueño y tarjetas visuales en la tienda pública React
-- [x] Feature Tests validando subida real (`Storage::fake('public')`) y rechazo `422` de archivos no válidos
+- [x] Selector de imagen con vista previa en el modal de producto, miniaturas en el catálogo del dueño y tarjetas visuales en la tienda pública React
+- [x] Feature Tests validando subida real (`Storage::fake('public')`), URL externa y rechazo `422` de archivos o URLs no válidos
+
+### Fase 10 — Dashboard Ejecutivo, Directorio de Clientes y Edición de Productos
+- [x] Endpoint `PUT /api/products/{product}` con `UpdateProductRequest` para editar nombre, SKU, precio, stock e imagen (archivo o URL) con aislamiento por tenant
+- [x] Endpoint `GET /api/customers` (`role:owner`) devolviendo los clientes registrados en el tenant activo con métricas de pedidos, gasto total y último pedido
+- [x] Navegación completa en `Sidebar` (`Dashboard`, `Pedidos`, `Catálogo e Inventario`, `Clientes` y tarjeta de estado del sistema PostgreSQL + Queue Worker)
+- [x] Vista `DashboardView` con KPIs del tenant, distribución por máquina de estados, alertas de stock bajo y últimos pedidos con estado de cola
+- [x] Vista `CustomersView` con búsqueda por nombre o correo y métricas por cliente
+- [x] Modal dual Crear/Editar producto en `CatalogView` con botón `Editar` por producto y vista previa de imagen actual
+- [x] Feature Tests cubriendo edición de productos (incluyendo aislamiento `404` y RBAC `403`) y directorio aislado de clientes

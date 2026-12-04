@@ -7,12 +7,20 @@ export default function Sidebar({
   onSelectTab,
   ordersCount,
   productsCount,
+  customersCount,
   onLogout,
 }) {
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'space_dashboard', count: null },
+    { id: 'orders', label: 'Pedidos', icon: 'receipt_long', count: ordersCount },
+    { id: 'catalog', label: 'Catálogo e Inventario', icon: 'inventory_2', count: productsCount },
+    { id: 'customers', label: 'Clientes', icon: 'group', count: customersCount },
+  ]
+
   return (
     <aside className="fixed left-0 top-0 h-screen w-60 bg-[#111318] border-r border-[#232730] z-30">
       <div className="flex flex-col justify-between h-full px-4 py-5">
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Logo */}
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2.5">
@@ -61,90 +69,97 @@ export default function Sidebar({
           </div>
 
           {/* Navigation */}
-          <nav aria-label="Navegación principal" className="space-y-1">
-            <button
-              type="button"
-              onClick={() => onSelectTab('orders')}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors duration-150 cursor-pointer ${
-                activeTab === 'orders'
-                  ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
-                  : 'text-zinc-400 hover:text-white border-l-2 border-transparent hover:bg-white/[0.03]'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <span
-                  className={`material-symbols-outlined text-[19px] ${
-                    activeTab === 'orders' ? 'text-blue-400' : ''
-                  }`}
-                >
-                  receipt_long
-                </span>
-                <span>Pedidos</span>
-              </span>
-              <span
-                className={`font-mono text-xs px-2 py-0.5 rounded-full ${
-                  activeTab === 'orders'
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'bg-white/10 text-zinc-300'
-                }`}
-              >
-                {ordersCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectTab('catalog')}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors duration-150 cursor-pointer ${
-                activeTab === 'catalog'
-                  ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
-                  : 'text-zinc-400 hover:text-white border-l-2 border-transparent hover:bg-white/[0.03]'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <span
-                  className={`material-symbols-outlined text-[19px] ${
-                    activeTab === 'catalog' ? 'text-blue-400' : ''
-                  }`}
-                >
-                  inventory_2
-                </span>
-                <span>Catálogo e Inventario</span>
-              </span>
-              <span
-                className={`font-mono text-xs px-2 py-0.5 rounded-full ${
-                  activeTab === 'catalog'
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'bg-white/10 text-zinc-300'
-                }`}
-              >
-                {productsCount}
-              </span>
-            </button>
-          </nav>
+          <div className="space-y-1.5">
+            <p className="px-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              Operación
+            </p>
+            <nav aria-label="Navegación principal" className="space-y-1">
+              {navItems.map((item) => {
+                const active = activeTab === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectTab(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors duration-150 cursor-pointer ${
+                      active
+                        ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
+                        : 'text-zinc-400 hover:text-white border-l-2 border-transparent hover:bg-white/[0.03]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`material-symbols-outlined text-[19px] shrink-0 ${
+                          active ? 'text-blue-400' : ''
+                        }`}
+                      >
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.count !== null && (
+                      <span
+                        className={`font-mono text-xs px-2 py-0.5 rounded-full shrink-0 ${
+                          active
+                            ? 'bg-[#1D4ED8] text-white'
+                            : 'bg-white/10 text-zinc-300'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </nav>
+          </div>
         </div>
 
-        {/* User Footer */}
-        <div className="pt-4 border-t border-white/10 space-y-3">
-          <div className="flex items-center gap-3 px-2">
-            <span className="material-symbols-outlined text-[26px] text-zinc-400">
-              account_circle
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
-              <p className="font-mono text-[11px] text-zinc-400 truncate">
-                {user?.email}
-              </p>
+        {/* Bottom: System Status + User Profile */}
+        <div className="space-y-4">
+          <div className="p-3 rounded-[8px] bg-white/[0.03] border border-white/10 space-y-2">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              Estado del sistema
+            </p>
+            <div className="space-y-1.5 text-[11px] font-mono text-zinc-300">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  PostgreSQL
+                </span>
+                <span className="text-zinc-400">Tenant #{tenant?.id}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                  Queue Worker
+                </span>
+                <span className="text-emerald-400">Activo</span>
+              </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-[6px] text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">logout</span>
-            <span>Cerrar sesión</span>
-          </button>
+
+          <div className="pt-3 border-t border-white/10 space-y-3">
+            <div className="flex items-center gap-3 px-2">
+              <span className="material-symbols-outlined text-[26px] text-zinc-400">
+                account_circle
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
+                <p className="font-mono text-[11px] text-zinc-400 truncate">
+                  {user?.email}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-[6px] text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">logout</span>
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
         </div>
       </div>
     </aside>

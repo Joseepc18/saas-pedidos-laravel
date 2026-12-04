@@ -302,4 +302,161 @@ class StorefrontAndRegistrationTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['image_url']);
     }
+
+    public function test_owner_can_update_product_with_image_and_cannot_edit_other_tenant_product(): void
+    {
+        Storage::fake('public');
+
+        $norte = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
+        $sur = Tenant::create(['name' => 'Tienda Sur Móvil', 'slug' => 'tienda-sur']);
+
+        $ownerNorte = User::create([
+            'tenant_id' => $norte->id,
+            'role' => 'owner',
+            'name' => 'Ana Torres',
+            'email' => 'admin@tiendanorte.test',
+            'password' => Hash::make('password'),
+        ]);
+
+        $productNorte = Product::create([
+            'tenant_id' => $norte->id,
+            'name' => 'Mouse Básico',
+            'sku' => 'TN-MOU-010',
+            'price' => 25.00,
+            'stock' => 5,
+        ]);
+
+        $productSur = Product::create([
+            'tenant_id' => $sur->id,
+            'name' => 'Tablet Sur',
+            'sku' => 'TS-TAB-010',
+            'price' => 300.00,
+            'stock' => 8,
+        ]);
+
+        $token = $ownerNorte->createToken('owner')->plainTextToken;
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $newImage = UploadedFile::fake()->createWithContent('mouse-pro.png', $tinyPng);
+
+        // Actualización vía POST + _method=PUT (multipart FormData como desde React)
+        $updated = $this->withToken($token)
+            ->post("/api/products/{$productNorte->id}", [
+                '_method' => 'PUT',
+                'name' => 'Mouse Pro Editado',
+                'sku' => 'TN-MOU-010',
+                'price' => 45.50,
+                'stock' => 20,
+                'image' => $newImage,
+            ], ['Accept' => 'application/json']);
+
+        $updated->assertOk()
+            ->assertJsonPath('data.name', 'Mouse Pro Editado')
+            ->assertJsonPath('data.price', 45.5)
+            ->assertJsonPath('data.stock', 20);
+
+        $this->assertStringContainsString('/storage/products/', (string) $updated->json('data.image_url'));
+
+        // Reemplazar imagen por URL externa válida
+        $this->withToken($token)
+            ->putJson("/api/products/{$productNorte->id}", [
+                'name' => 'Mouse Pro URL',
+                'sku' => 'TN-MOU-010',
+                'price' => 49.99,
+                'stock' => 18,
+                'image_url' => 'https://example.com/mouse-pro.jpg',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.image_url', 'https://example.com/mouse-pro.jpg');
+
+        // No puede editar producto de otro tenant (404 por Global Scope)
+        $this->withToken($token)
+            ->putJson("/api/products/{$productSur->id}", [
+                'name' => 'Hackeado',
+                'sku' => 'TS-TAB-010',
+                'price' => 1.00,
+                'stock' => 999,
+            ])
+            ->assertStatus(404);
+
+        // Un cliente no puede editar productos (403 RBAC)
+        $this->app['auth']->forgetGuards();
+        $customer = $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Cliente Test',
+            'email' => 'cliente@tiendanorte.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $this->withToken($customer->json('token'))
+            ->putJson("/api/products/{$productNorte->id}", [
+                'name' => 'Intento Cliente',
+                'sku' => 'TN-MOU-010',
+                'price' => 1.00,
+                'stock' => 1,
+            ])
+            ->assertStatus(403);
+    }
+
+    public function test_owner_customers_endpoint_is_isolated_by_tenant_and_blocks_customer_role(): void
+    {
+        Queue::fake();
+
+        $norte = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
+        $sur = Tenant::create(['name' => 'Tienda Sur Móvil', 'slug' => 'tienda-sur']);
+
+        $ownerNorte = User::create([
+            'tenant_id' => $norte->id,
+            'role' => 'owner',
+            'name' => 'Ana Torres',
+            'email' => 'admin@tiendanorte.test',
+            'password' => Hash::make('password'),
+        ]);
+
+        $productNorte = Product::create([
+            'tenant_id' => $norte->id,
+            'name' => 'Teclado Mecánico',
+            'sku' => 'TN-TEC-001',
+            'price' => 85.00,
+            'stock' => 10,
+        ]);
+
+        $customerNorte = $this->postJson('/api/store/tienda-norte/register', [
+            'name' => 'Laura Norte',
+            'email' => 'laura@cliente.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $this->postJson('/api/store/tienda-sur/register', [
+            'name' => 'Pedro Sur',
+            'email' => 'pedro@cliente.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        // Laura realiza un pedido de 2 teclados ($170)
+        $this->withToken($customerNorte->json('token'))
+            ->postJson('/api/store/tienda-norte/orders', [
+                'payment_method' => 'tarjeta_simulada',
+                'card_number' => '4242 4242 4242 4242',
+                'items' => [
+                    ['product_id' => $productNorte->id, 'quantity' => 2],
+                ],
+            ])
+            ->assertCreated();
+
+        // Cliente no puede acceder al directorio de clientes del dueño (403)
+        $this->withToken($customerNorte->json('token'))
+            ->getJson('/api/customers')
+            ->assertStatus(403);
+
+        // Dueño de Tienda Norte solo ve a Laura Norte con 1 pedido y $170 gastados (nunca a Pedro Sur)
+        $this->app['auth']->forgetGuards();
+        $ownerToken = $ownerNorte->createToken('owner')->plainTextToken;
+
+        $this->withToken($ownerToken)
+            ->getJson('/api/customers')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.email', 'laura@cliente.test')
+            ->assertJsonPath('data.0.orders_count', 1)
+            ->assertJsonPath('data.0.total_spent', 170);
+    }
 }

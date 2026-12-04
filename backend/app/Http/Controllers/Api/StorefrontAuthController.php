@@ -37,11 +37,7 @@ class StorefrontAuthController extends Controller
                 'email' => $customer->email,
                 'role' => $customer->role,
             ],
-            'tenant' => [
-                'id' => $tenant->id,
-                'name' => $tenant->name,
-                'slug' => $tenant->slug,
-            ],
+            'tenant' => $tenant->toPublicArray(),
         ], 201);
     }
 
@@ -73,11 +69,7 @@ class StorefrontAuthController extends Controller
                 'email' => $customer->email,
                 'role' => $customer->role,
             ],
-            'tenant' => [
-                'id' => $tenant->id,
-                'name' => $tenant->name,
-                'slug' => $tenant->slug,
-            ],
+            'tenant' => $tenant->toPublicArray(),
         ]);
     }
 
@@ -93,11 +85,7 @@ class StorefrontAuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
             ],
-            'tenant' => [
-                'id' => $tenant->id,
-                'name' => $tenant->name,
-                'slug' => $tenant->slug,
-            ],
+            'tenant' => $tenant->toPublicArray(),
         ]);
     }
 

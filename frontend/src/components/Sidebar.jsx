@@ -8,6 +8,7 @@ export default function Sidebar({
   ordersCount,
   productsCount,
   customersCount,
+  onEditTenant,
   onLogout,
 }) {
   const navItems = [
@@ -39,21 +40,40 @@ export default function Sidebar({
           {/* Active Tenant Isolation Card */}
           <div className="p-3 rounded-[8px] bg-white/[0.04] border border-white/10 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                <span className="text-xs font-semibold text-white truncate">
-                  {tenant?.name}
-                </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                {tenant?.logo_url ? (
+                  <img
+                    src={tenant.logo_url}
+                    alt={tenant.name}
+                    className="w-8 h-8 rounded-[6px] object-cover border border-white/15 bg-white/5 shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-[6px] bg-[#1D4ED8]/25 border border-[#1D4ED8]/40 flex items-center justify-center text-blue-300 shrink-0">
+                    <span className="material-symbols-outlined text-[16px]">
+                      storefront
+                    </span>
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                    <span className="text-xs font-semibold text-white truncate">
+                      {tenant?.name}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] text-blue-300 truncate block">
+                    {tenant?.slug}.localhost
+                  </span>
+                </div>
               </div>
-              <span className="material-symbols-outlined text-[15px] text-zinc-400 shrink-0">
-                lock
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] text-blue-300 truncate">
-                {tenant?.slug}.localhost
-              </span>
-              <span className="text-[10px] text-zinc-400 shrink-0">Aislado</span>
+              <button
+                type="button"
+                onClick={onEditTenant}
+                title="Editar nombre o logo de la tienda"
+                className="p-1 rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-[15px]">edit</span>
+              </button>
             </div>
             {tenant?.slug && (
               <a

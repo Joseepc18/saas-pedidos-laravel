@@ -91,6 +91,13 @@ export const api = {
     request('/register-tenant', { method: 'POST', body: data, token: '' }),
   logout: () => request('/logout', { method: 'POST' }),
   me: () => request('/me'),
+  updateTenant: (data) => {
+    if (data instanceof FormData) {
+      data.append('_method', 'PUT')
+      return request('/tenant', { method: 'POST', body: data })
+    }
+    return request('/tenant', { method: 'PUT', body: data })
+  },
   getProducts: () => request('/products'),
   createProduct: (data) => request('/products', { method: 'POST', body: data }),
   updateProduct: (id, data) => {

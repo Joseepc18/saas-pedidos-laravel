@@ -491,4 +491,56 @@ class StorefrontAndRegistrationTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('errors.sku.0', 'Ya existe un producto con ese SKU en tu tienda.');
     }
+
+    public function test_tenant_can_register_and_update_logo_exposed_on_storefront(): void
+    {
+        Storage::fake('public');
+
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $logoFile = UploadedFile::fake()->createWithContent('marca.png', $tinyPng);
+
+        $register = $this->post('/api/register-tenant', [
+            'store_name' => 'ElectroLogo',
+            'slug' => 'electro-logo',
+            'name' => 'María Dueña',
+            'email' => 'maria@electrologo.test',
+            'password' => 'secret123',
+            'logo' => $logoFile,
+        ], ['Accept' => 'application/json']);
+
+        $register->assertCreated();
+        $logoUrl = (string) $register->json('tenant.logo_url');
+        $this->assertStringContainsString('/storage/logos/', $logoUrl);
+
+        // El subdominio público expone el logo de la tienda
+        $this->getJson('/api/store/electro-logo')
+            ->assertOk()
+            ->assertJsonPath('tenant.logo_url', $logoUrl);
+
+        // El dueño puede cambiar su logo a una URL externa desde PUT /api/tenant
+        $ownerToken = $register->json('token');
+        $this->withToken($ownerToken)
+            ->putJson('/api/tenant', [
+                'name' => 'ElectroLogo Pro',
+                'logo_url' => 'https://example.com/electro-logo.png',
+            ])
+            ->assertOk()
+            ->assertJsonPath('tenant.name', 'ElectroLogo Pro')
+            ->assertJsonPath('tenant.logo_url', 'https://example.com/electro-logo.png');
+
+        // Un cliente no puede modificar el logo de la tienda (403 RBAC)
+        $this->app['auth']->forgetGuards();
+        $customer = $this->postJson('/api/store/electro-logo/register', [
+            'name' => 'Cliente Logo',
+            'email' => 'cliente@electrologo.test',
+            'password' => 'secret123',
+        ])->assertCreated();
+
+        $this->withToken($customer->json('token'))
+            ->putJson('/api/tenant', [
+                'name' => 'Hack',
+                'logo_url' => 'https://evil.test/logo.png',
+            ])
+            ->assertStatus(403);
+    }
 }

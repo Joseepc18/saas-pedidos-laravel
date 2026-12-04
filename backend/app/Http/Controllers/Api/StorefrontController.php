@@ -29,11 +29,7 @@ class StorefrontController extends Controller
             ->get();
 
         return response()->json([
-            'tenant' => [
-                'id' => $tenant->id,
-                'name' => $tenant->name,
-                'slug' => $tenant->slug,
-            ],
+            'tenant' => $tenant->toPublicArray(),
             'products' => ProductResource::collection($products),
         ]);
     }

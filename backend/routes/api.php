@@ -50,6 +50,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware(['tenant', 'role:owner'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
+        Route::put('/tenant', [AuthController::class, 'updateTenant']);
 
         Route::get('/products', [ProductController::class, 'index']);
         Route::post('/products', [ProductController::class, 'store']);

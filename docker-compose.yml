@@ -1,0 +1,86 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: saas-pedidos-backend
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+    ports:
+      - "8000:8000"
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: saas_pedidos
+      DB_USERNAME: pedidos
+      DB_PASSWORD: secret
+      QUEUE_CONNECTION: database
+    depends_on:
+      db:
+        condition: service_healthy
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+  queue:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: saas-pedidos-queue
+    working_dir: /var/www/html
+    restart: unless-stopped
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: saas_pedidos
+      DB_USERNAME: pedidos
+      DB_PASSWORD: secret
+      QUEUE_CONNECTION: database
+    depends_on:
+      db:
+        condition: service_healthy
+    command: php artisan queue:work --sleep=1 --tries=3
+
+  frontend:
+    image: node:22-alpine
+    container_name: saas-pedidos-frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:8000/api
+    depends_on:
+      - backend
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+  db:
+    image: postgres:16-alpine
+    container_name: saas-pedidos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: saas_pedidos
+      POSTGRES_USER: pedidos
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pedidos -d saas_pedidos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  backend_vendor:
+  frontend_node_modules:

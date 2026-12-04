@@ -1,0 +1,106 @@
+# Requerimientos — SaaS de Procesamiento de Pedidos
+
+Especificación funcional, técnica y lista de verificación del proyecto **Sistema SaaS Multitenant de Procesamiento de Pedidos en Línea**.
+
+---
+
+## 1. Objetivo del sistema
+
+Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 13 + PostgreSQL 16** y un **cliente SPA en React**, orientado a **tiendas de tecnología y electrónica** bajo modelo SaaS multitenant. El sistema procesa flujos transaccionales de pedidos con aislamiento estricto de datos por tienda (*tenant*), control de inventario atómico, máquina de estados validada y notificaciones asíncronas en segundo plano.
+
+---
+
+## 2. Stack tecnológico
+
+| Capa | Tecnología | Detalle |
+|---|---|---|
+| Backend API | Laravel 13 (PHP 8.4) | API RESTful sin estado, comunicación exclusiva vía JSON |
+| Base de datos | PostgreSQL 16 | Integridad referencial, transacciones ACID, bloqueo de filas |
+| Autenticación | Laravel Sanctum | Tokens Bearer en header `Authorization` (sin sesiones web) |
+| Procesamiento asíncrono | Laravel Queues (`database`) | Worker dedicado sobre tabla `jobs` en PostgreSQL |
+| Frontend SPA | React + Vite + Tailwind CSS | Cliente desacoplado que consume `/api/*` |
+| Contenedores | Docker + Docker Compose | Servicios `backend`, `queue`, `frontend`, `db` |
+
+---
+
+## 3. Requerimientos funcionales (RF)
+
+- **RF-01 — Autenticación por token:** Los usuarios pueden iniciar sesión (`POST /api/login`) con correo y contraseña para obtener un token Bearer, consultar su perfil/tenant activo (`GET /api/me`) y cerrar sesión revocando su token (`POST /api/logout`).
+- **RF-02 — Aislamiento multitenant:** Cada empresa (*tenant*) cuenta con sus propios usuarios, productos y pedidos. Ningún usuario autenticado puede consultar, crear ni modificar registros de otro tenant.
+- **RF-03 — Gestión de catálogo e inventario:** Cada tenant puede listar sus productos (`GET /api/products`) con precio y stock disponible, y crear nuevos productos (`POST /api/products`).
+- **RF-04 — Creación transaccional de pedidos:** Un usuario autenticado puede crear un pedido (`POST /api/orders`) indicando el cliente final y uno o más ítems (`product_id`, `quantity`). El sistema valida stock, descuenta inventario, calcula subtotales y total en servidor y persiste cabecera e ítems dentro de una única transacción SQL. Si algún producto no tiene stock suficiente o pertenece a otro tenant, se revierte toda la operación (rollback).
+- **RF-05 — Consulta de pedidos:** El usuario puede listar los pedidos de su tenant (`GET /api/orders`) y consultar el detalle completo de un pedido con sus ítems (`GET /api/orders/{id}`). Consultar un ID de otro tenant devuelve `404`.
+- **RF-06 — Máquina de estados del pedido:** El estado de un pedido solo puede avanzar mediante transiciones válidas (`PUT /api/orders/{id}/status`):
+  - `pendiente` → `pagado` | `cancelado`
+  - `pagado` → `procesando` | `cancelado`
+  - `procesando` → `enviado` | `cancelado`
+  - `enviado` → *(estado final)*
+  - `cancelado` → *(estado final)*
+  - Al pasar a `cancelado`, el sistema restaura el stock de todos los ítems dentro de una transacción SQL.
+  - Cualquier transición no permitida retorna `422 Unprocessable Entity`.
+- **RF-07 — Notificación asíncrona:** Al crear o cambiar el estado de un pedido, la API responde de inmediato sin bloquear al cliente y encola un Job en segundo plano que registra la notificación y actualiza la marca `notified_at` del pedido.
+- **RF-08 — Reinicio y recarga de datos en vivo:** El sistema permite eliminar por completo la base de datos y volver a levantar el esquema con datos iniciales consistentes mediante migraciones y seeders idempotentes (`php artisan migrate:fresh --seed`).
+- **RF-09 — Interfaz SPA operativa:** El frontend en React permite iniciar sesión con cuentas de distintas tiendas, visualizar el tenant activo, explorar el catálogo con stock actualizado, crear pedidos, ver el detalle y avanzar o cancelar estados en tiempo real.
+
+---
+
+## 4. Requerimientos no funcionales (RNF)
+
+- **RNF-01 — Arquitectura desacoplada:** Separación estricta entre `backend/` (JSON puro) y `frontend/` (React SPA) con CORS configurado.
+- **RNF-02 — Integridad de datos y concurrencia:** Uso de claves foráneas reales en PostgreSQL, tipos numéricos exactos (`decimal(10,2)` para montos) y bloqueo pesimista (`lockForUpdate()`) durante el descuento y devolución de stock.
+- **RNF-03 — Separación de responsabilidades:** Validación en Form Requests, reglas de negocio transaccionales en capa de Servicios inyectados mediante el Service Container de Laravel, y serialización de respuestas mediante API Resources.
+- **RNF-04 — Seguridad perimetral con Middlewares:** Todas las rutas protegidas pasan por el middleware de autenticación (`auth:sanctum`) y el middleware de contexto multitenant (`ResolveTenant`), devolviendo `401` ante tokens ausentes o inválidos.
+- **RNF-05 — Portabilidad y reproducibilidad:** Todo el ecosistema corre en Docker Compose sin requerir PHP, Composer, Node ni PostgreSQL instalados en el host.
+- **RNF-06 — Pruebas automatizadas:** Suite de pruebas de integración (Feature Tests) cubriendo autenticación, aislamiento multitenant, rollback por stock insuficiente, máquina de estados y despacho de Jobs.
+
+---
+
+## 5. Checklist de implementación
+
+### Fase 1 — Infraestructura Docker y base de proyectos
+- [ ] `docker-compose.yml` con servicios `backend`, `queue`, `frontend` y `db` (PostgreSQL 16 con healthcheck)
+- [ ] `docker/backend/Dockerfile` con PHP 8.4-cli-alpine, extensiones `pdo_pgsql`, `intl`, `zip` y Composer
+- [ ] Proyecto Laravel 13 inicializado en `backend/` y conectado a PostgreSQL (`DB_CONNECTION=pgsql`)
+- [ ] Laravel Sanctum instalado y rutas API (`routes/api.php`) habilitadas
+- [ ] Proyecto React + Vite + Tailwind CSS inicializado en `frontend/`
+- [ ] CORS configurado en backend para aceptar peticiones desde el frontend
+
+### Fase 2 — Modelado de datos, Migraciones, Seeders y ORM Eloquent
+- [ ] Migración `tenants` (`id`, `name`, `slug` único, timestamps)
+- [ ] Migración agregando `tenant_id` (FK) a `users`
+- [ ] Migración `products` (`id`, `tenant_id` FK, `name`, `sku`, `price`, `stock`, timestamps)
+- [ ] Migración `orders` (`id`, `tenant_id` FK, `user_id` FK, `customer_name`, `status`, `total`, `notified_at`, timestamps)
+- [ ] Migración `order_items` (`id`, `order_id` FK, `product_id` FK, `quantity`, `unit_price`, `subtotal`, timestamps)
+- [ ] Modelos Eloquent (`Tenant`, `User`, `Product`, `Order`, `OrderItem`) con relaciones `hasMany`/`belongsTo` y casts
+- [ ] `DatabaseSeeder` idempotente con 2 tiendas de tecnología (`tienda_norte` — Tienda Norte Tech con laptops, monitores, teclados, mouses e impresoras; `tienda_sur` — Tienda Sur Móvil con smartphones, tablets, audífonos, cargadores y smartwatches), usuarios, stock y pedidos de muestra
+- [ ] Verificado `php artisan migrate:fresh --seed` limpio y repetible
+
+### Fase 3 — Seguridad: Autenticación (Capa 1) y Multitenant (Capa 2)
+- [ ] `App\Tenancy\TenantManager` registrado como singleton en `AppServiceProvider`
+- [ ] Trait `App\Models\Concerns\BelongsToTenant` con Global Scope por `tenant_id` y asignación automática en `creating`
+- [ ] Middleware `App\Http\Middleware\ResolveTenant` extrayendo el tenant del usuario autenticado vía Sanctum
+- [ ] Controlador `AuthController` con `POST /api/login`, `POST /api/logout` y `GET /api/me`
+- [ ] Respuestas JSON consistentes para errores `401`, `403`, `404` y `422`
+
+### Fase 4 — Flujo transaccional, Máquina de estados e Inyección de Dependencias
+- [ ] Enum `App\Enums\OrderStatus` (`pendiente`, `pagado`, `procesando`, `enviado`, `cancelado`) con validación de transiciones permitidas
+- [ ] Servicio `App\Services\OrderService` inyectado por el Service Container
+- [ ] Creación de pedido dentro de `DB::transaction` con `lockForUpdate()` sobre productos y descuento de stock
+- [ ] Cambio de estado validado contra `OrderStatus`; cancelación restaura stock dentro de `DB::transaction`
+- [ ] Form Requests (`StoreOrderRequest`, `UpdateOrderStatusRequest`, `StoreProductRequest`) y API Resources (`OrderResource`, `ProductResource`)
+- [ ] Controladores RESTful (`ProductController`, `OrderController`) conectados en `routes/api.php`
+
+### Fase 5 — Background Jobs y Colas
+- [ ] Job `App\Jobs\SendOrderNotificationJob` implementando `ShouldQueue`
+- [ ] Configuración `QUEUE_CONNECTION=database` usando la tabla `jobs` en PostgreSQL
+- [ ] Despacho del Job al confirmar la transacción (`afterCommit()`)
+- [ ] Servicio `queue` corriendo `php artisan queue:work` en Docker, registrando en log y actualizando `orders.notified_at`
+
+### Fase 6 — Frontend SPA (React) y Pruebas
+- [ ] Cliente HTTP en `frontend/src/api/` enviando `Authorization: Bearer <token>` y JSON
+- [ ] Pantalla de Login con selector rápido de credenciales demo (`tienda_norte` / `tienda_sur`)
+- [ ] Vista de catálogo de productos con stock en vivo y formulario para agregar producto
+- [ ] Vista de creación de pedido con múltiples ítems y manejo claro de errores de validación/stock
+- [ ] Listado y detalle de pedidos con botones de transición de estado válidos e indicador de notificación asíncrona
+- [ ] Feature Tests en Laravel verificando: auth 401, aislamiento entre tenants, creación con descuento de stock, rollback por stock insuficiente, máquina de estados, devolución de stock al cancelar y despacho de Job
+- [ ] Prueba completa en vivo de `migrate:fresh --seed` y verificación extremo a extremo

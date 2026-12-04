@@ -76,11 +76,11 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Verificado `php artisan migrate:fresh --seed` limpio y repetible
 
 ### Fase 3 — Seguridad: Autenticación (Capa 1) y Multitenant (Capa 2)
-- [ ] `App\Tenancy\TenantManager` registrado como singleton en `AppServiceProvider`
-- [ ] Trait `App\Models\Concerns\BelongsToTenant` con Global Scope por `tenant_id` y asignación automática en `creating`
-- [ ] Middleware `App\Http\Middleware\ResolveTenant` extrayendo el tenant del usuario autenticado vía Sanctum
-- [ ] Controlador `AuthController` con `POST /api/login`, `POST /api/logout` y `GET /api/me`
-- [ ] Respuestas JSON consistentes para errores `401`, `403`, `404` y `422`
+- [x] `App\Tenancy\TenantManager` registrado como singleton en `AppServiceProvider`
+- [x] Trait `App\Models\Concerns\BelongsToTenant` con Global Scope por `tenant_id` y asignación automática en `creating`
+- [x] Middleware `App\Http\Middleware\ResolveTenant` extrayendo el tenant del usuario autenticado vía Sanctum
+- [x] Controlador `AuthController` con `POST /api/login`, `POST /api/logout` y `GET /api/me`
+- [x] Respuestas JSON consistentes para errores `401`, `403`, `404` y `422`
 
 ### Fase 4 — Flujo transaccional, Máquina de estados e Inyección de Dependencias
 - [ ] Enum `App\Enums\OrderStatus` (`pendiente`, `pagado`, `procesando`, `enviado`, `cancelado`) con validación de transiciones permitidas

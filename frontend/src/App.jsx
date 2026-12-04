@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, getStoredToken, setStoredToken } from './api/client'
 import LoginView from './components/LoginView'
 import Sidebar from './components/Sidebar'
+import DashboardView from './components/DashboardView'
 import OrdersView from './components/OrdersView'
 import CatalogView from './components/CatalogView'
+import CustomersView from './components/CustomersView'
 import StorefrontView from './components/StorefrontView'
 import {
   consumeTokenFromHash,
@@ -27,10 +29,11 @@ export default function App() {
 function AdminApp({ expectedSlug }) {
   const [session, setSession] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
-  const [activeTab, setActiveTab] = useState('orders')
+  const [activeTab, setActiveTab] = useState('dashboard')
   const [searchQuery, setSearchQuery] = useState('')
   const [orders, setOrders] = useState([])
   const [products, setProducts] = useState([])
+  const [customers, setCustomers] = useState([])
   const [loadingData, setLoadingData] = useState(false)
   const [updatingOrderId, setUpdatingOrderId] = useState(null)
   const [toast, setToast] = useState(null)
@@ -48,12 +51,14 @@ function AdminApp({ expectedSlug }) {
   const loadWorkspaceData = useCallback(async () => {
     setLoadingData(true)
     try {
-      const [ordersRes, productsRes] = await Promise.all([
+      const [ordersRes, productsRes, customersRes] = await Promise.all([
         api.getOrders(),
         api.getProducts(),
+        api.getCustomers(),
       ])
       setOrders(ordersRes.data || [])
       setProducts(productsRes.data || [])
+      setCustomers(customersRes.data || [])
     } catch (err) {
       if (err.status === 401) {
         setStoredToken(null)
@@ -111,7 +116,7 @@ function AdminApp({ expectedSlug }) {
     }
     setStoredToken(data.token)
     setSession({ user: data.user, tenant: data.tenant })
-    setActiveTab('orders')
+    setActiveTab('dashboard')
     setSearchQuery('')
   }
 
@@ -125,6 +130,7 @@ function AdminApp({ expectedSlug }) {
       setSession(null)
       setOrders([])
       setProducts([])
+      setCustomers([])
       if (expectedSlug) {
         window.location.href = getCentralAppUrl()
       }
@@ -147,6 +153,12 @@ function AdminApp({ expectedSlug }) {
   async function handleCreateProduct(payload) {
     const res = await api.createProduct(payload)
     showToast('success', `Producto ${res.data.sku} agregado al catálogo.`)
+    await loadWorkspaceData()
+  }
+
+  async function handleUpdateProduct(productId, payload) {
+    const res = await api.updateProduct(productId, payload)
+    showToast('success', `Producto ${res.data.sku} actualizado correctamente.`)
     await loadWorkspaceData()
   }
 
@@ -200,6 +212,7 @@ function AdminApp({ expectedSlug }) {
         }}
         ordersCount={orders.length}
         productsCount={products.length}
+        customersCount={customers.length}
         onLogout={handleLogout}
       />
 
@@ -227,7 +240,11 @@ function AdminApp({ expectedSlug }) {
                   placeholder={
                     activeTab === 'orders'
                       ? 'Buscar pedido, cliente o SKU...'
-                      : 'Buscar SKU o producto...'
+                      : activeTab === 'customers'
+                        ? 'Buscar cliente o correo...'
+                        : activeTab === 'catalog'
+                          ? 'Buscar SKU o producto...'
+                          : 'Filtrar vista actual...'
                   }
                   className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#F7F7F4] border border-[#E4E4DF] rounded-[6px] text-[#111318] placeholder:text-[#5C606A] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
                 />
@@ -254,7 +271,19 @@ function AdminApp({ expectedSlug }) {
         )}
 
         <main className="p-6 lg:p-8 max-w-[1520px] w-full mx-auto flex-1">
-          {activeTab === 'orders' ? (
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              tenant={session.tenant}
+              orders={orders}
+              products={products}
+              customers={customers}
+              onNavigate={(tab) => {
+                setActiveTab(tab)
+                setSearchQuery('')
+              }}
+            />
+          )}
+          {activeTab === 'orders' && (
             <OrdersView
               orders={orders}
               products={products}
@@ -265,12 +294,20 @@ function AdminApp({ expectedSlug }) {
               onTransitionStatus={handleTransitionStatus}
               onGoNewOrder={() => setActiveTab('catalog')}
             />
-          ) : (
+          )}
+          {activeTab === 'catalog' && (
             <CatalogView
               products={products}
               searchQuery={searchQuery}
               onCreateOrder={handleCreateOrder}
               onCreateProduct={handleCreateProduct}
+              onUpdateProduct={handleUpdateProduct}
+            />
+          )}
+          {activeTab === 'customers' && (
+            <CustomersView
+              customers={customers}
+              searchQuery={searchQuery}
             />
           )}
         </main>

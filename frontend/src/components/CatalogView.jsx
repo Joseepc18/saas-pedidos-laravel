@@ -6,6 +6,7 @@ export default function CatalogView({
   searchQuery,
   onCreateOrder,
   onCreateProduct,
+  onUpdateProduct,
 }) {
   const [customerName, setCustomerName] = useState('')
   const [cartItems, setCartItems] = useState([])
@@ -13,6 +14,7 @@ export default function CatalogView({
   const [orderError, setOrderError] = useState('')
 
   const [showProductModal, setShowProductModal] = useState(false)
+  const [editingProduct, setEditingProduct] = useState(null)
   const [productForm, setProductForm] = useState({
     name: '',
     sku: '',
@@ -114,10 +116,45 @@ export default function CatalogView({
     }
   }
 
+  function resetProductModal() {
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview)
+    }
+    setEditingProduct(null)
+    setProductForm({ name: '', sku: '', price: '', stock: '10' })
+    setImageFile(null)
+    setImageUrlInput('')
+    setImagePreview('')
+    setImageMode('file')
+    setProductError('')
+  }
+
+  function openCreateModal() {
+    resetProductModal()
+    setShowProductModal(true)
+  }
+
+  function openEditModal(product) {
+    resetProductModal()
+    setEditingProduct(product)
+    setProductForm({
+      name: product.name,
+      sku: product.sku,
+      price: String(product.price),
+      stock: String(product.stock),
+    })
+    setShowProductModal(true)
+  }
+
+  function closeProductModal() {
+    setShowProductModal(false)
+    resetProductModal()
+  }
+
   function handleImageChange(e) {
     const file = e.target.files?.[0] || null
     setImageFile(file)
-    if (imagePreview) {
+    if (imagePreview && imagePreview.startsWith('blob:')) {
       URL.revokeObjectURL(imagePreview)
     }
     setImagePreview(file ? URL.createObjectURL(file) : '')
@@ -139,16 +176,19 @@ export default function CatalogView({
         formData.append('image_url', imageUrlInput.trim())
       }
 
-      await onCreateProduct(formData)
-      setProductForm({ name: '', sku: '', price: '', stock: '10' })
-      if (imagePreview) URL.revokeObjectURL(imagePreview)
-      setImageFile(null)
-      setImageUrlInput('')
-      setImagePreview('')
-      setImageMode('file')
-      setShowProductModal(false)
+      if (editingProduct) {
+        await onUpdateProduct(editingProduct.id, formData)
+      } else {
+        await onCreateProduct(formData)
+      }
+      closeProductModal()
     } catch (err) {
-      setProductError(err.message || 'No se pudo crear el producto.')
+      setProductError(
+        err.message ||
+          (editingProduct
+            ? 'No se pudo actualizar el producto.'
+            : 'No se pudo crear el producto.'),
+      )
     } finally {
       setSavingProduct(false)
     }
@@ -168,10 +208,7 @@ export default function CatalogView({
         </div>
         <button
           type="button"
-          onClick={() => {
-            setProductError('')
-            setShowProductModal(true)
-          }}
+          onClick={openCreateModal}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#111318] hover:bg-[#1f232c] text-white text-sm font-medium rounded-[8px] transition-colors cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
@@ -266,13 +303,26 @@ export default function CatalogView({
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => addToCart(product)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1D4ED8] hover:bg-blue-50 border border-[#E4E4DF] hover:border-[#1D4ED8] rounded-[6px] transition-colors cursor-pointer"
-                        >
-                          + Añadir al pedido
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(product)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#5C606A] hover:text-[#111318] hover:bg-[#F7F7F4] border border-[#E4E4DF] rounded-[6px] transition-colors cursor-pointer"
+                            title="Editar producto"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">
+                              edit
+                            </span>
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => addToCart(product)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#1D4ED8] hover:bg-blue-50 border border-[#E4E4DF] hover:border-[#1D4ED8] rounded-[6px] transition-colors cursor-pointer"
+                          >
+                            + Añadir al pedido
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -456,17 +506,17 @@ export default function CatalogView({
         </aside>
       </div>
 
-      {/* Modal: Nuevo Producto */}
+      {/* Modal: Crear / Editar Producto */}
       {showProductModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-5 shadow-xl">
             <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
               <h3 className="font-display font-bold text-lg text-[#111318]">
-                Nuevo Producto
+                {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
               </h3>
               <button
                 type="button"
-                onClick={() => setShowProductModal(false)}
+                onClick={closeProductModal}
                 className="p-1 text-[#5C606A] hover:text-[#111318] cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
@@ -532,7 +582,7 @@ export default function CatalogView({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#5C606A] mb-1">
-                    Stock inicial
+                    {editingProduct ? 'Stock actual' : 'Stock inicial'}
                   </label>
                   <input
                     type="number"
@@ -586,13 +636,20 @@ export default function CatalogView({
                       onChange={handleImageChange}
                       className="w-full text-xs text-[#5C606A] file:mr-3 file:py-1.5 file:px-3 file:rounded-[5px] file:border file:border-[#E4E4DF] file:bg-[#F7F7F4] file:text-xs file:font-medium file:text-[#111318] hover:file:bg-blue-50 cursor-pointer"
                     />
-                    {imagePreview && (
-                      <div className="rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
-                        <img
-                          src={imagePreview}
-                          alt="Vista previa"
-                          className="h-full w-full object-contain"
-                        />
+                    {(imagePreview || editingProduct?.image_url) && (
+                      <div className="space-y-1">
+                        <div className="rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
+                          <img
+                            src={imagePreview || editingProduct?.image_url}
+                            alt="Vista previa"
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        {!imagePreview && editingProduct?.image_url && (
+                          <p className="text-[11px] text-[#5C606A]">
+                            Imagen actual. Sube un archivo o pega una URL si deseas reemplazarla.
+                          </p>
+                        )}
                       </div>
                     )}
                   </>
@@ -605,10 +662,15 @@ export default function CatalogView({
                       placeholder="https://ejemplo.com/producto.jpg"
                       className="w-full px-3 py-2 text-xs font-mono border border-[#E4E4DF] rounded-[6px] focus:outline-none focus:border-[#1D4ED8]"
                     />
-                    {imageUrlInput.trim().startsWith('http') && (
+                    {(imageUrlInput.trim().startsWith('http') ||
+                      editingProduct?.image_url) && (
                       <div className="rounded-[6px] overflow-hidden border border-[#E4E4DF] bg-[#F7F7F4] h-32 flex items-center justify-center">
                         <img
-                          src={imageUrlInput.trim()}
+                          src={
+                            imageUrlInput.trim().startsWith('http')
+                              ? imageUrlInput.trim()
+                              : editingProduct?.image_url
+                          }
                           alt="Vista previa URL"
                           className="h-full w-full object-contain"
                         />
@@ -621,7 +683,7 @@ export default function CatalogView({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowProductModal(false)}
+                  onClick={closeProductModal}
                   className="px-4 py-2 text-xs font-medium text-[#5C606A] hover:text-[#111318] border border-[#E4E4DF] rounded-[6px] cursor-pointer"
                 >
                   Cancelar
@@ -631,7 +693,11 @@ export default function CatalogView({
                   disabled={savingProduct}
                   className="px-4 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1e40af] rounded-[6px] cursor-pointer disabled:opacity-50"
                 >
-                  {savingProduct ? 'Guardando...' : 'Guardar Producto'}
+                  {savingProduct
+                    ? 'Guardando...'
+                    : editingProduct
+                      ? 'Guardar Cambios'
+                      : 'Guardar Producto'}
                 </button>
               </div>
             </form>

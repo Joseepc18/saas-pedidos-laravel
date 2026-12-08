@@ -17,9 +17,9 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 | Backend API | Laravel 13 (PHP 8.4) | API RESTful sin estado, comunicación exclusiva vía JSON |
 | Base de datos | PostgreSQL 16 | Integridad referencial, transacciones ACID, bloqueo de filas |
 | Autenticación | Laravel Sanctum | Tokens Bearer en header `Authorization` (sin sesiones web) |
-| Procesamiento asíncrono | Laravel Queues (`database`) | Worker dedicado sobre tabla `jobs` en PostgreSQL |
+| Procesamiento asíncrono | Laravel Queues (`database`) + Laravel Mail | Worker dedicado sobre tabla `jobs` en PostgreSQL + envío de `OrderNotificationMail` (`log` / SMTP) |
 | Frontend SPA | React + Vite + Tailwind CSS | Cliente desacoplado que consume `/api/*` |
-| Contenedores | Docker + Docker Compose | Servicios `backend`, `queue`, `frontend`, `db` |
+| Contenedores y despliegue | Docker Compose + Caddy 2 + GitHub Actions | Desarrollo (`backend`, `queue`, `frontend`, `db`, `pgadmin`) y producción AWS EC2 con HTTPS On-Demand TLS |
 
 ---
 
@@ -38,7 +38,7 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
   - `cancelado` → *(estado final)*
   - Al pasar a `cancelado`, el sistema restaura el stock de todos los ítems dentro de una transacción SQL.
   - Cualquier transición no permitida retorna `422 Unprocessable Entity`.
-- **RF-07 — Notificación asíncrona:** Al crear o cambiar el estado de un pedido, la API responde de inmediato sin bloquear al cliente y encola un Job en segundo plano que registra la notificación y actualiza la marca `notified_at` del pedido.
+- **RF-07 — Notificación asíncrona:** Al crear o cambiar el estado de un pedido, la API responde de inmediato sin bloquear al cliente y encola un Job (`SendOrderNotificationJob`) tras confirmar la transacción (`afterCommit()`), que envía un correo mediante `OrderNotificationMail` (`Mailable`, con driver `log` o SMTP), registra la traza en log y actualiza la marca `notified_at` del pedido.
 - **RF-08 — Reinicio y recarga de datos en vivo:** El sistema permite eliminar por completo la base de datos y volver a levantar el esquema con datos iniciales consistentes mediante migraciones y seeders idempotentes (`php artisan migrate:fresh --seed`).
 - **RF-09 — Interfaz SPA operativa:** El frontend en React ofrece panel administrativo por subdominio (`http://{slug}.localhost:5173/admin`) y tienda pública para clientes (`http://{slug}.localhost:5173/`).
 - **RF-10 — Administración de tiendas por Super Admin:** Solo el Super Administrador de plataforma (`role: super_admin`, sin `tenant_id`) puede crear nuevas tiendas (`POST /api/admin/tenants`), consultar métricas globales de todos los comercios (`GET /api/admin/tenants`), editar su identidad y activar o suspender tiendas (`PATCH /api/admin/tenants/{tenant}/status`). El registro público abierto de tiendas queda deshabilitado.
@@ -53,7 +53,7 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - **RNF-03 — Separación de responsabilidades:** Validación en Form Requests, reglas de negocio transaccionales en capa de Servicios inyectados mediante el Service Container de Laravel, y serialización de respuestas mediante API Resources.
 - **RNF-04 — Seguridad perimetral con Middlewares:** Todas las rutas protegidas pasan por el middleware de autenticación (`auth:sanctum`) y el middleware de contexto multitenant (`ResolveTenant`), devolviendo `401` ante tokens ausentes o inválidos.
 - **RNF-05 — Portabilidad y reproducibilidad:** Todo el ecosistema corre en Docker Compose sin requerir PHP, Composer, Node ni PostgreSQL instalados en el host.
-- **RNF-06 — Pruebas automatizadas:** Suite de pruebas de integración (Feature Tests) cubriendo autenticación, aislamiento multitenant, rollback por stock insuficiente, máquina de estados y despacho de Jobs.
+- **RNF-06 — Pruebas automatizadas:** Suite de pruebas unitarias (`tests/Unit/`) y de integración (`tests/Feature/`) cubriendo `OrderStatus`, `OrderService`, autenticación, RBAC de 3 roles, aislamiento multitenant, rollback por stock insuficiente, envío de `Mailable`, despacho de Jobs e idempotencia del seeder.
 
 ---
 
@@ -107,8 +107,8 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Feature Tests en Laravel verificando: auth 401, aislamiento entre tenants, creación con descuento de stock, rollback por stock insuficiente, máquina de estados, devolución de stock al cancelar y despacho de Job
 - [x] Prueba completa en vivo de `migrate:fresh --seed` y verificación extremo a extremo
 
-### Fase 7 — Registro de tiendas, Subdominios y Tienda Pública para Clientes
-- [x] Registro de nuevas tiendas (`POST /api/register-tenant`) con creación transaccional de tenant + dueño + subdominio
+### Fase 7 — Subdominios y Tienda Pública para Clientes *(registro público reemplazado por Super Admin en Fase 12)*
+- [x] ~~Registro abierto de nuevas tiendas (`POST /api/register-tenant`)~~ *(reemplazado por aprovisionamiento exclusivo desde `POST /api/admin/tenants` en Fase 12)*
 - [x] Middleware `ResolvePublicTenant` (`tenant.public`) aislando catálogo y pedidos públicos por slug/subdominio
 - [x] Migración de `customer_email`, `payment_method`, `payment_reference` y soporte para pedidos públicos (`user_id` nullable)
 - [x] Pago simulado en `OrderService` (tarjeta aprobada → `pagado` + referencia `PAY-*`, tarjeta terminada en `0000` → rechazo `422` sin descontar stock, contra entrega → `pendiente`)
@@ -149,7 +149,14 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 
 ### Fase 12 — Panel Super Admin (3 Roles), Suspensión de Tiendas y UI Profesional
 - [x] Migración agregando `tenants.is_active` y bloqueo automático (`403`) en `ResolveTenant`, `ResolvePublicTenant` y `AuthController::login` cuando una tienda está suspendida
-- [x] Rol `super_admin` (`tenant_id = null`) sembrado en `DatabaseSeeder` (`superadmin@techorders.test`) con endpoints exclusivos `/api/admin/tenants` (`GET`, `POST`, `PUT`, `PATCH /status`) protegidos por `role:super_admin`
+- [x] Rol `super_admin` (`tenant_id = null`) sembrado idempotentemente en `DatabaseSeeder` (solo si no existe ningún Super Admin previo) con endpoints exclusivos `/api/admin/tenants` (`GET`, `POST`, `PUT`, `PATCH /status`) protegidos por `role:super_admin`
 - [x] Cierre del registro público de tiendas (`POST /api/register-tenant` removido) y pantalla dedicada `SuperAdminPage` + `CreateTenantModal` en el dominio central
 - [x] Limpieza completa de textos técnicos de desarrollo en el frontend React para presentar una interfaz comercial realista
 - [x] Feature Tests validando creación exclusiva por `super_admin`, bloqueo `403` a dueños/clientes y suspensión/reactivación de tiendas
+
+### Fase 13 — Producción AWS EC2, HTTPS Automático, CI/CD, Correo y Pruebas Unitarias
+- [x] Refactorización del frontend en `pages/`, `components/` por dominio, `constants/` y `utils/` con soporte de subdominio configurable (`VITE_BASE_DOMAIN` / `APP_BASE_DOMAIN`)
+- [x] Stack de producción (`docker-compose.prod.yml`, `docker/backend/Dockerfile.prod`, `docker/caddy/Dockerfile.prod`, `docker/caddy/Caddyfile`) con Caddy On-Demand TLS validado en `/api/internal/caddy-check` y validaciones en español (`APP_LOCALE=es`)
+- [x] Pipeline CI/CD en GitHub Actions (`.github/workflows/ci.yml` y `.github/workflows/deploy.yml`) ejecutando PHPUnit y build React antes del despliegue en AWS EC2
+- [x] Envío real de correo mediante `App\Mail\OrderNotificationMail` desde `SendOrderNotificationJob` (driver `log` por defecto, SMTP configurable por entorno) verificado con `Mail::fake()`
+- [x] Pruebas unitarias en `backend/tests/Unit/` (`OrderStatusTest` y `OrderServiceTest`) e idempotencia verificada del Super Admin en `DatabaseSeederTest`

@@ -28,6 +28,9 @@ services:
       APP_KEY: ${APP_KEY:?APP_KEY requerido}
       APP_URL: https://${APP_BASE_DOMAIN:-techorders.codework-studio.com}
       APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      APP_FAKER_LOCALE: es_ES
       FRONTEND_URL: https://${APP_BASE_DOMAIN:-techorders.codework-studio.com}
       LOG_CHANNEL: stderr
       DB_CONNECTION: pgsql
@@ -39,6 +42,14 @@ services:
       QUEUE_CONNECTION: database
       CACHE_STORE: database
       SESSION_DRIVER: database
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_SCHEME: ${MAIL_SCHEME:-}
+      MAIL_HOST: ${MAIL_HOST:-127.0.0.1}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@techorders.codework-studio.com}
+      MAIL_FROM_NAME: "TechOrders"
       PHP_CLI_SERVER_WORKERS: 4
     volumes:
       - backend_storage_prod:/var/www/html/storage/app/public
@@ -67,6 +78,9 @@ services:
       APP_KEY: ${APP_KEY:?APP_KEY requerido}
       APP_URL: https://${APP_BASE_DOMAIN:-techorders.codework-studio.com}
       APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      APP_FAKER_LOCALE: es_ES
       LOG_CHANNEL: stderr
       DB_CONNECTION: pgsql
       DB_HOST: db
@@ -76,6 +90,14 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requerido}
       QUEUE_CONNECTION: database
       CACHE_STORE: database
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_SCHEME: ${MAIL_SCHEME:-}
+      MAIL_HOST: ${MAIL_HOST:-127.0.0.1}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@techorders.codework-studio.com}
+      MAIL_FROM_NAME: "TechOrders"
     volumes:
       - backend_storage_prod:/var/www/html/storage/app/public
     depends_on:

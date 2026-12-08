@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { slugify } from '../utils/tenantHost'
 
-export default function LoginView({ expectedSlug = null, onLoginSuccess }) {
+export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,6 +28,14 @@ export default function LoginView({ expectedSlug = null, onLoginSuccess }) {
       .then(setHealth)
       .catch(() => setHealth({ status: 'offline' }))
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview && logoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(logoPreview)
+      }
+    }
+  }, [logoPreview])
 
   async function handleLoginSubmit(e) {
     e.preventDefault()

@@ -1,4 +1,4 @@
-import { getStorefrontUrl } from '../utils/tenantHost'
+import { getStorefrontUrl } from '../../utils/tenantHost'
 
 export default function Sidebar({
   tenant,

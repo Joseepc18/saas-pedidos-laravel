@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { formatCurrency, formatDateTime } from '../api/client'
+import { formatCurrency, formatDateTime } from '../utils/formatters'
 
-export default function CustomersView({ customers, searchQuery }) {
+export default function CustomersPage({ customers, searchQuery }) {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return customers

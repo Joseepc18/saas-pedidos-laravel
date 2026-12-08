@@ -20,11 +20,11 @@ class DatabaseSeeder extends Seeder
             adminEmail: 'admin@tiendanorte.test',
             adminName: 'Ana Torres',
             products: [
-                ['sku' => 'TN-LAP-001', 'name' => 'Laptop Pro 14"', 'price' => 1150.00, 'stock' => 8, 'image_path' => '/images/products/laptop-pro.svg'],
-                ['sku' => 'TN-MON-002', 'name' => 'Monitor IPS 24"', 'price' => 225.00, 'stock' => 12, 'image_path' => '/images/products/monitor-ips.svg'],
-                ['sku' => 'TN-TEC-003', 'name' => 'Teclado Mecánico RGB', 'price' => 85.00, 'stock' => 20, 'image_path' => '/images/products/teclado-rgb.svg'],
-                ['sku' => 'TN-MOU-004', 'name' => 'Mouse Inalámbrico Pro', 'price' => 35.00, 'stock' => 30, 'image_path' => '/images/products/mouse-pro.svg'],
-                ['sku' => 'TN-IMP-005', 'name' => 'Impresora Láser WiFi', 'price' => 320.00, 'stock' => 5, 'image_path' => '/images/products/impresora-wifi.svg'],
+                ['sku' => 'TN-LAP-001', 'name' => 'Laptop Pro 14"', 'price' => 1150.00, 'stock' => 8, 'image_path' => 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAtrmoie9Sfd_gMvbxPnVjmWTU_GP1jMHSlT8a_eeK-w&s=10'],
+                ['sku' => 'TN-MON-002', 'name' => 'Monitor IPS 24"', 'price' => 225.00, 'stock' => 12, 'image_path' => 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUpRBG4AnEnRaIcwjlMRplQU5AhMOTrCfDLkb2Jr_wrg&s=10'],
+                ['sku' => 'TN-TEC-003', 'name' => 'Teclado Mecánico RGB', 'price' => 85.00, 'stock' => 20, 'image_path' => 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2pujCZGSJs0FDwCTUXsRbF1q3OV7YgPFirveIvtht_g&s=10'],
+                ['sku' => 'TN-MOU-004', 'name' => 'Mouse Inalámbrico Pro', 'price' => 35.00, 'stock' => 30, 'image_path' => 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRIwJB7cuqtROuWlDUs3B2EgUYD2qKCtA-gLkPR3ueiNg&s=10'],
+                ['sku' => 'TN-IMP-005', 'name' => 'Impresora Láser WiFi', 'price' => 320.00, 'stock' => 5, 'image_path' => 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkDpgsan9k6-xC1XM_2q3kcw1awdBTVIQbvI89hIN06A&s=10'],
             ],
             sampleOrders: [
                 [
@@ -72,11 +72,11 @@ class DatabaseSeeder extends Seeder
             adminEmail: 'admin@tiendasur.test',
             adminName: 'Carlos Mendoza',
             products: [
-                ['sku' => 'TS-PHO-001', 'name' => 'Smartphone 5G 256GB', 'price' => 640.00, 'stock' => 10, 'image_path' => '/images/products/smartphone-5g.svg'],
-                ['sku' => 'TS-TAB-002', 'name' => 'Tablet 11" WiFi', 'price' => 390.00, 'stock' => 7, 'image_path' => '/images/products/tablet-wifi.svg'],
-                ['sku' => 'TS-AUD-003', 'name' => 'Audífonos Bluetooth ANC', 'price' => 95.00, 'stock' => 25, 'image_path' => '/images/products/audifonos-anc.svg'],
-                ['sku' => 'TS-CAR-004', 'name' => 'Cargador Rápido 65W', 'price' => 28.00, 'stock' => 40, 'image_path' => '/images/products/cargador-65w.svg'],
-                ['sku' => 'TS-WAT-005', 'name' => 'Smartwatch AMOLED', 'price' => 199.00, 'stock' => 9, 'image_path' => '/images/products/smartwatch-amoled.svg'],
+                ['sku' => 'TS-PHO-001', 'name' => 'Smartphone 5G 256GB', 'price' => 640.00, 'stock' => 10, 'image_path' => 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80'],
+                ['sku' => 'TS-TAB-002', 'name' => 'Tablet 11" WiFi', 'price' => 390.00, 'stock' => 7, 'image_path' => 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=800&q=80'],
+                ['sku' => 'TS-AUD-003', 'name' => 'Audífonos Bluetooth ANC', 'price' => 95.00, 'stock' => 25, 'image_path' => 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80'],
+                ['sku' => 'TS-CAR-004', 'name' => 'Cargador Rápido 65W', 'price' => 28.00, 'stock' => 40, 'image_path' => 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80'],
+                ['sku' => 'TS-WAT-005', 'name' => 'Smartwatch AMOLED', 'price' => 199.00, 'stock' => 9, 'image_path' => 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'],
             ],
             sampleOrders: [
                 [

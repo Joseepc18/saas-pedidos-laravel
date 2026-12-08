@@ -1,15 +1,8 @@
 import { useMemo } from 'react'
-import { formatCurrency, formatOrderCode } from '../api/client'
+import { ORDER_STATUS_ROWS } from '../constants/orderStatus'
+import { formatCurrency, formatOrderCode } from '../utils/formatters'
 
-const STATUS_ROWS = [
-  { key: 'pendiente', label: 'Pendiente', bar: 'bg-amber-500', pill: 'bg-amber-50 text-amber-800 border-amber-200' },
-  { key: 'pagado', label: 'Pagado', bar: 'bg-blue-600', pill: 'bg-blue-50 text-blue-800 border-blue-200' },
-  { key: 'procesando', label: 'Procesando', bar: 'bg-teal-600', pill: 'bg-teal-50 text-teal-800 border-teal-200' },
-  { key: 'enviado', label: 'Enviado', bar: 'bg-emerald-600', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  { key: 'cancelado', label: 'Cancelado', bar: 'bg-red-500', pill: 'bg-red-50 text-red-700 border-red-200' },
-]
-
-export default function DashboardView({
+export default function DashboardPage({
   tenant,
   orders,
   products,
@@ -133,7 +126,7 @@ export default function DashboardView({
           </div>
 
           <div className="space-y-3">
-            {STATUS_ROWS.map((row) => {
+            {ORDER_STATUS_ROWS.map((row) => {
               const count = orders.filter((o) => o.status === row.key).length
               const pct = orders.length ? Math.round((count / orders.length) * 100) : 0
               return (
@@ -257,7 +250,8 @@ export default function DashboardView({
               ) : (
                 orders.slice(0, 5).map((order) => {
                   const rowMeta =
-                    STATUS_ROWS.find((r) => r.key === order.status) || STATUS_ROWS[0]
+                    ORDER_STATUS_ROWS.find((r) => r.key === order.status) ||
+                    ORDER_STATUS_ROWS[0]
                   return (
                     <tr key={order.id} className="hover:bg-[#F7F7F4]/60">
                       <td className="py-3 px-4 font-mono font-semibold text-[#1D4ED8]">
@@ -274,7 +268,7 @@ export default function DashboardView({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-xs font-medium border ${rowMeta.pill}`}
+                          className={`px-2 py-0.5 rounded text-xs font-medium border ${rowMeta.badge}`}
                         >
                           {rowMeta.label}
                         </span>

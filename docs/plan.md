@@ -50,9 +50,9 @@ tenants (1) ──< orders (N) >── users (1)
 orders  (1) ──< order_items (N) >── products (1)
 ```
 
-- **`tenants`**: `id`, `name`, `slug` (unique), `created_at`, `updated_at`
+- **`tenants`**: `id`, `name`, `slug` (unique), `logo_path` (nullable), `created_at`, `updated_at`
 - **`users`**: `id`, `tenant_id` (FK → `tenants.id`), `role` (`owner` | `customer`), `name`, `email` *(único compuesto `(tenant_id, email)`)*, `password`, `created_at`, `updated_at`
-- **`products`**: `id`, `tenant_id` (FK → `tenants.id`), `name`, `sku`, `price` (`decimal(10,2)`), `stock` (`unsignedInteger`), `created_at`, `updated_at` *(único compuesto `(tenant_id, sku)`)*
+- **`products`**: `id`, `tenant_id` (FK → `tenants.id`), `name`, `sku`, `price` (`decimal(10,2)`), `stock` (`unsignedInteger`), `image_path` (nullable), `created_at`, `updated_at` *(único compuesto `(tenant_id, sku)`)*
 - **`orders`**: `id`, `tenant_id` (FK → `tenants.id`), `user_id` (FK nullable → operador), `customer_id` (FK nullable → cliente), `customer_name`, `customer_email`, `status`, `payment_method`, `payment_reference`, `total` (`decimal(10,2)`), `notified_at` (nullable timestamp), `created_at`, `updated_at`
 - **`order_items`**: `id`, `order_id` (FK → `orders.id` cascade), `product_id` (FK → `products.id`), `quantity`, `unit_price` (`decimal(10,2)`), `subtotal` (`decimal(10,2)`), `created_at`, `updated_at`
 
@@ -77,8 +77,11 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 | `POST` | `/api/register-tenant` | Pública | Registra una nueva tienda (tenant) y su dueño (`role: owner`) |
 | `POST` | `/api/logout` | `auth:sanctum` | Revoca el token actual |
 | `GET` | `/api/me` | `auth:sanctum`, `tenant`, `role:owner` | Retorna dueño y tenant autenticado |
+| `PUT` | `/api/tenant` | `auth:sanctum`, `tenant`, `role:owner` | Actualiza nombre y logo de la tienda |
 | `GET` | `/api/products` | `auth:sanctum`, `tenant`, `role:owner` | Lista productos del tenant actual |
-| `POST` | `/api/products` | `auth:sanctum`, `tenant`, `role:owner` | Crea un producto en el tenant actual |
+| `POST` | `/api/products` | `auth:sanctum`, `tenant`, `role:owner` | Crea un producto (con imagen opcional o URL) |
+| `PUT` | `/api/products/{product}` | `auth:sanctum`, `tenant`, `role:owner` | Edita un producto del tenant actual (`404` si es de otro tenant) |
+| `GET` | `/api/customers` | `auth:sanctum`, `tenant`, `role:owner` | Lista clientes del tenant actual con métricas de compra |
 | `GET` | `/api/orders` | `auth:sanctum`, `tenant`, `role:owner` | Lista pedidos del tenant actual (con ítems) |
 | `POST` | `/api/orders` | `auth:sanctum`, `tenant`, `role:owner` | Crea pedido transaccional desde panel dueño (`201`) |
 | `GET` | `/api/orders/{order}` | `auth:sanctum`, `tenant`, `role:owner` | Detalle de un pedido del tenant (`404` si pertenece a otro tenant) |
@@ -87,6 +90,7 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 | `POST` | `/api/store/{slug}/register` | `tenant.public` | Registra cuenta de cliente (`role: customer`) para esa tienda |
 | `POST` | `/api/store/{slug}/login` | `tenant.public` | Inicia sesión de cliente (`role: customer`) en esa tienda |
 | `GET` | `/api/store/{slug}/me` | `auth:sanctum`, `tenant.public`, `role:customer` | Perfil del cliente autenticado en esa tienda |
+| `POST` | `/api/store/{slug}/logout` | `auth:sanctum`, `tenant.public`, `role:customer` | Revoca el token del cliente en esa tienda |
 | `POST` | `/api/store/{slug}/orders` | `auth:sanctum`, `tenant.public`, `role:customer` | Compra del cliente con pago simulado y transacción SQL (`201`) |
 | `GET` | `/api/store/{slug}/my-orders` | `auth:sanctum`, `tenant.public`, `role:customer` | Pedidos propios del cliente autenticado en esa tienda |
 

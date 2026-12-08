@@ -543,4 +543,22 @@ class StorefrontAndRegistrationTest extends TestCase
             ])
             ->assertStatus(403);
     }
+
+    public function test_caddy_on_demand_tls_allows_base_domain_and_existing_tenants_only(): void
+    {
+        config(['app.base_domain' => 'techorders.codework-studio.com']);
+        Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte']);
+
+        $this->get('/api/internal/caddy-check?domain=techorders.codework-studio.com')
+            ->assertOk();
+
+        $this->get('/api/internal/caddy-check?domain=tienda-norte.techorders.codework-studio.com')
+            ->assertOk();
+
+        $this->get('/api/internal/caddy-check?domain=no-existe.techorders.codework-studio.com')
+            ->assertNotFound();
+
+        $this->get('/api/internal/caddy-check?domain=otro-dominio.com')
+            ->assertForbidden();
+    }
 }

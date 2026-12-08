@@ -1,0 +1,36 @@
+name: Deploy to AWS EC2
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify before deploy
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy via SSH to EC2
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy production stack on EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            cd /opt/saas-pedidos-laravel
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build --remove-orphans
+            docker image prune -f
+            docker compose --env-file .env.prod -f docker-compose.prod.yml ps

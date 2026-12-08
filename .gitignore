@@ -1,8 +1,10 @@
 # Entorno y secretos
 .env
+.env.prod
 backend/.env
 frontend/.env
 *.local
+*.pem
 
 # Dependencias
 vendor/

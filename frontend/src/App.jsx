@@ -9,6 +9,7 @@ import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import OrdersPage from './pages/OrdersPage'
 import StorefrontPage from './pages/StorefrontPage'
+import SuperAdminPage from './pages/SuperAdminPage'
 import {
   consumeTokenFromHash,
   getCentralAppUrl,
@@ -64,7 +65,7 @@ function AdminApp({ expectedSlug }) {
       setProducts(productsRes.data || [])
       setCustomers(customersRes.data || [])
     } catch (err) {
-      if (err.status === 401) {
+      if (err.status === 401 || err.status === 403) {
         setStoredToken(null)
         setSession(null)
       } else {
@@ -88,8 +89,18 @@ function AdminApp({ expectedSlug }) {
     }
 
     api
-      .me()
+      .session()
       .then((data) => {
+        if (data.user?.role === 'super_admin') {
+          if (expectedSlug) {
+            setStoredToken(null)
+            window.location.href = `${getCentralAppUrl()}#token=${encodeURIComponent(token)}`
+            return
+          }
+          setSession({ user: data.user, tenant: null })
+          return
+        }
+
         const tenantSlug = data.tenant?.slug
         if (tenantSlug && expectedSlug !== tenantSlug) {
           setStoredToken(null)
@@ -106,12 +117,18 @@ function AdminApp({ expectedSlug }) {
   }, [expectedSlug])
 
   useEffect(() => {
-    if (session) {
+    if (session && session.user?.role === 'owner') {
       loadWorkspaceData()
     }
   }, [session, loadWorkspaceData])
 
   function handleLoginSuccess(data) {
+    if (data.user?.role === 'super_admin') {
+      setStoredToken(data.token)
+      setSession({ user: data.user, tenant: null })
+      return
+    }
+
     const tenantSlug = data.tenant?.slug
     if (tenantSlug && expectedSlug !== tenantSlug) {
       setStoredToken(null)
@@ -128,7 +145,7 @@ function AdminApp({ expectedSlug }) {
     try {
       await api.logout()
     } catch {
-      // Token may already be expired or wiped after migrate:fresh
+      // Token may already be expired or revoked
     } finally {
       setStoredToken(null)
       setSession(null)
@@ -145,7 +162,7 @@ function AdminApp({ expectedSlug }) {
     const res = await api.createOrder(payload)
     showToast(
       'success',
-      `Pedido #${String(res.data.id).padStart(3, '0')} creado. Stock descontado y notificación en cola.`,
+      `Pedido #${String(res.data.id).padStart(3, '0')} creado y stock actualizado.`,
     )
     await loadWorkspaceData()
     setActiveTab('orders')
@@ -179,7 +196,7 @@ function AdminApp({ expectedSlug }) {
       showToast(
         'success',
         nextStatus === 'cancelado'
-          ? 'Pedido cancelado y stock restaurado en PostgreSQL.'
+          ? 'Pedido cancelado y stock restaurado al inventario.'
           : `Pedido actualizado a estado "${nextStatus}".`,
       )
       await loadWorkspaceData()
@@ -208,6 +225,10 @@ function AdminApp({ expectedSlug }) {
         onLoginSuccess={handleLoginSuccess}
       />
     )
+  }
+
+  if (session.user?.role === 'super_admin') {
+    return <SuperAdminPage user={session.user} onLogout={handleLogout} />
   }
 
   return (

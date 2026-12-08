@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PlatformTenantController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\StorefrontAuthController;
 use App\Http\Controllers\Api\StorefrontController;
@@ -56,9 +57,8 @@ Route::get('/internal/caddy-check', function (Request $request) {
         : response('Not Found', 404);
 });
 
-// Autenticación de dueños y registro de nuevas tiendas
+// Autenticación de administradores de plataforma (super_admin) y dueños de tienda (owner)
 Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register-tenant', [AuthController::class, 'registerTenant']);
 
 // Tienda pública por subdominio / slug para clientes finales
 Route::prefix('/store/{slug}')->middleware('tenant.public')->group(function () {
@@ -74,10 +74,19 @@ Route::prefix('/store/{slug}')->middleware('tenant.public')->group(function () {
     });
 });
 
-// Panel administrativo exclusivo para dueños de tienda (RBAC: owner)
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/session', [AuthController::class, 'session']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // Panel de plataforma exclusivo para Super Administrador (RBAC: super_admin)
+    Route::prefix('/admin')->middleware('role:super_admin')->group(function () {
+        Route::get('/tenants', [PlatformTenantController::class, 'index']);
+        Route::post('/tenants', [PlatformTenantController::class, 'store']);
+        Route::put('/tenants/{tenant}', [PlatformTenantController::class, 'update']);
+        Route::patch('/tenants/{tenant}/status', [PlatformTenantController::class, 'updateStatus']);
+    });
+
+    // Panel administrativo exclusivo para dueños de tienda (RBAC: owner)
     Route::middleware(['tenant', 'role:owner'])->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::put('/tenant', [AuthController::class, 'updateTenant']);

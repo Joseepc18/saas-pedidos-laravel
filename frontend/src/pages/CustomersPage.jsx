@@ -18,7 +18,7 @@ export default function CustomersPage({ customers, searchQuery }) {
           Clientes de la Tienda
         </h1>
         <p className="text-sm text-[#5C606A] mt-0.5">
-          Cuentas de cliente registradas exclusivamente en este subdominio
+          Clientes con cuenta registrada en tu tienda
         </p>
       </div>
 
@@ -26,15 +26,12 @@ export default function CustomersPage({ customers, searchQuery }) {
         <div className="px-5 py-4 border-b border-[#E4E4DF] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h2 className="font-display font-bold text-base text-[#111318]">
-              Directorio aislado
+              Clientes registrados
             </h2>
             <span className="px-2 py-0.5 text-xs font-mono bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A] rounded">
               {filtered.length} clientes
             </span>
           </div>
-          <span className="font-mono text-xs text-[#5C606A]">
-            role: customer
-          </span>
         </div>
 
         <div className="overflow-x-auto">

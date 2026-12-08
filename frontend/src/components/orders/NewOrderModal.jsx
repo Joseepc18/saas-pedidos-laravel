@@ -102,9 +102,6 @@ export default function NewOrderModal({ products, onCreateOrder, onClose }) {
             <h3 className="font-display font-bold text-lg text-[#111318]">
               Nuevo Pedido Manual
             </h3>
-            <span className="px-2 py-0.5 text-[11px] font-mono bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A] rounded">
-              ACID TX
-            </span>
           </div>
           <button
             type="button"
@@ -337,8 +334,7 @@ export default function NewOrderModal({ products, onCreateOrder, onClose }) {
                   lock
                 </span>
                 <p className="text-[11px] text-[#5C606A] leading-relaxed">
-                  Descuenta stock de forma atómica con bloqueo de fila y encola
-                  la notificación. Si falta stock, PostgreSQL hace rollback.
+                  El stock se valida y actualiza automáticamente al confirmar el pedido.
                 </p>
               </div>
             </div>
@@ -371,7 +367,7 @@ export default function NewOrderModal({ products, onCreateOrder, onClose }) {
                   <span>
                     {submittingOrder
                       ? 'Procesando...'
-                      : 'Confirmar Pedido Transaccional'}
+                      : 'Confirmar Pedido'}
                   </span>
                 </button>
               </div>

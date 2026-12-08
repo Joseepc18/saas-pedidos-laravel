@@ -59,7 +59,7 @@ export default function CatalogPage({
             Catálogo e Inventario
           </h1>
           <p className="text-sm text-[#5C606A] mt-0.5">
-            Gestiona productos, precios, imágenes y existencias protegidas en PostgreSQL
+            Gestiona productos, precios, imágenes y existencias de tu tienda
           </p>
         </div>
         <button
@@ -133,9 +133,6 @@ export default function CatalogPage({
               {filteredProducts.length} SKUs
             </span>
           </div>
-          <span className="text-xs font-mono text-[#5C606A]">
-            SELECT ... FOR UPDATE
-          </span>
         </div>
 
         <div className="overflow-x-auto">

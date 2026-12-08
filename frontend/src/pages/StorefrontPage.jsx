@@ -223,11 +223,11 @@ export default function StorefrontPage({ slug }) {
             <span className="material-symbols-outlined">storefront</span>
           </div>
           <h1 className="font-display text-xl font-bold text-[#111318]">
-            Tienda no encontrada
+            Tienda no disponible
           </h1>
           <p className="text-sm text-[#5C606A]">{notFoundError}</p>
           <p className="font-mono text-xs text-zinc-500">
-            Subdominio consultado: {getTenantHostLabel(slug)}
+            {getTenantHostLabel(slug)}
           </p>
         </div>
       </div>

@@ -14,7 +14,7 @@ Sistema SaaS multitenant de arquitectura desacoplada para la gestión de inventa
 - **Arquitectura API-first desacoplada:** Comunicación exclusiva por JSON entre el SPA en React y la API de Laravel.
 - **Autenticación sin estado (Capa 1):** Tokens Bearer con Laravel Sanctum vía header `Authorization`.
 - **Aislamiento multitenant (Capa 2):** Middlewares `ResolveTenant` / `ResolvePublicTenant` + `TenantManager` + Global Scope (`BelongsToTenant`) sobre columna `tenant_id`.
-- **Control de acceso basado en roles — RBAC (Capa 3):** Middleware `EnsureUserRole` (`role:owner` / `role:customer`) impidiendo que un cliente acceda a rutas del dueño o use su token en otro subdominio (`403`), y que cada cliente consulte únicamente sus propios pedidos (`customer_id`).
+- **Control de acceso basado en roles — RBAC (Capa 3):** Middleware `EnsureUserRole` con 3 roles (`role:super_admin` / `role:owner` / `role:customer`) separando el panel central de plataforma, el panel del dueño por tienda y la tienda pública del cliente (`403` ante accesos cruzados o tiendas suspendidas).
 - **Transacciones ACID:** Creación y cancelación de pedidos dentro de `DB::transaction` con bloqueo pesimista (`lockForUpdate`) para proteger el inventario.
 - **Máquina de estados:** Control estricto de transiciones (`pendiente → pagado → procesando → enviado`, y `cancelado` con devolución de stock).
 - **Procesamiento asíncrono:** Notificaciones procesadas en segundo plano por un worker de Laravel Queues sobre PostgreSQL.
@@ -71,7 +71,13 @@ docker compose down -v && docker compose up -d
 
 ## Credenciales de demostración (Seeder)
 
-### Dueños de tienda (`/admin` o `http://localhost:5173`)
+### Super Administrador de Plataforma (dominio central)
+
+| Rol | Correo | Contraseña | Acceso |
+|---|---|---|---|
+| Super Admin (`super_admin`) | `superadmin@techorders.test` | `password` | Consola central: crear, editar, suspender y supervisar tiendas |
+
+### Dueños de tienda (`/admin` o dominio central)
 
 | Tenant | Subdominio | Catálogo inicial | Correo | Contraseña |
 |---|---|---|---|---|

@@ -94,7 +94,7 @@ export default function OrdersPage({
             Gestión de Pedidos
           </h1>
           <p className="text-sm text-[#5C606A] mt-0.5">
-            Flujo transaccional y máquina de estados en tiempo real
+            Administra el estado, pagos y seguimiento de todos los pedidos
           </p>
         </div>
         <button
@@ -115,7 +115,7 @@ export default function OrdersPage({
             <span className="text-2xl font-display font-bold tabular-nums text-[#111318]">
               {kpis.totalOrders}
             </span>
-            <span className="font-mono text-xs text-[#5C606A]">este tenant</span>
+            <span className="font-mono text-xs text-[#5C606A]">registrados</span>
           </div>
         </div>
 
@@ -147,7 +147,7 @@ export default function OrdersPage({
         </div>
 
         <div className="bg-white border border-[#E4E4DF] rounded-[8px] p-4">
-          <p className="text-xs font-medium text-[#5C606A]">Ingresos del Tenant</p>
+          <p className="text-xs font-medium text-[#5C606A]">Ingresos Totales</p>
           <div className="flex items-baseline justify-between mt-2">
             <span className="text-2xl font-display font-bold tabular-nums text-[#111318]">
               {formatCurrency(kpis.revenue)}
@@ -285,13 +285,13 @@ export default function OrdersPage({
                             </span>
                           ) : (
                             <span
-                              title="En cola de notificaciones"
+                              title="Notificación pendiente de envío"
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200"
                             >
                               <span className="material-symbols-outlined text-[13px]">
                                 schedule
                               </span>
-                              <span>Cola</span>
+                              <span>Pendiente</span>
                             </span>
                           )}
                         </td>

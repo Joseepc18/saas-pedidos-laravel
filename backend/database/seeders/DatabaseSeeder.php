@@ -13,6 +13,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        User::firstOrCreate(
+            ['role' => 'super_admin', 'email' => 'superadmin@techorders.test'],
+            [
+                'tenant_id' => null,
+                'name' => 'Administrador TechOrders',
+                'password' => Hash::make('password'),
+            ],
+        );
+
         $this->seedTenant(
             slug: 'tienda-norte',
             name: 'Tienda Norte Tech',

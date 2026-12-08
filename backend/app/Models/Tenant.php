@@ -6,9 +6,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'logo_path'])]
+#[Fillable(['name', 'slug', 'logo_path', 'is_active'])]
 class Tenant extends Model
 {
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
@@ -36,7 +42,7 @@ class Tenant extends Model
     }
 
     /**
-     * @return array{id: int, name: string, slug: string, logo_url: ?string}
+     * @return array{id: int, name: string, slug: string, logo_url: ?string, is_active: bool}
      */
     public function toPublicArray(): array
     {
@@ -45,6 +51,7 @@ class Tenant extends Model
             'name' => $this->name,
             'slug' => $this->slug,
             'logo_url' => $this->logoUrl(),
+            'is_active' => (bool) ($this->is_active ?? true),
         ];
     }
 }

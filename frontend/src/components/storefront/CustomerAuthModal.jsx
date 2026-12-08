@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { getTenantHostLabel } from '../../utils/tenantHost'
 
 export default function CustomerAuthModal({
   tenant,
@@ -40,7 +41,7 @@ export default function CustomerAuthModal({
                 : `Iniciar sesión en ${tenant.name}`}
             </h3>
             <p className="font-mono text-[11px] text-[#5C606A]">
-              Cuenta de cliente · {tenant.slug}.localhost
+              Cuenta de cliente · {getTenantHostLabel(tenant.slug)}
             </p>
           </div>
           <button

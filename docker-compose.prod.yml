@@ -1,0 +1,111 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: saas-pedidos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-saas_pedidos}
+      POSTGRES_USER: ${DB_USERNAME:-pedidos}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requerido}
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-pedidos} -d ${DB_DATABASE:-saas_pedidos}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile.prod
+    container_name: saas-pedidos-backend
+    restart: unless-stopped
+    environment:
+      APP_NAME: "TechOrders SaaS"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?APP_KEY requerido}
+      APP_URL: https://${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      FRONTEND_URL: https://${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-saas_pedidos}
+      DB_USERNAME: ${DB_USERNAME:-pedidos}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requerido}
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      PHP_CLI_SERVER_WORKERS: 4
+    volumes:
+      - backend_storage_prod:/var/www/html/storage/app/public
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/usr/local/bin/entrypoint.prod.sh"]
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8000/api/health') === false ? 1 : 0);\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  queue:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile.prod
+    container_name: saas-pedidos-queue
+    restart: unless-stopped
+    environment:
+      APP_NAME: "TechOrders SaaS"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?APP_KEY requerido}
+      APP_URL: https://${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-saas_pedidos}
+      DB_USERNAME: ${DB_USERNAME:-pedidos}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD requerido}
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+    volumes:
+      - backend_storage_prod:/var/www/html/storage/app/public
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["php", "artisan", "queue:work", "--sleep=1", "--tries=3", "--max-time=3600"]
+
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/caddy/Dockerfile.prod
+      args:
+        VITE_API_URL: /api
+        VITE_BASE_DOMAIN: ${APP_BASE_DOMAIN:-techorders.codework-studio.com}
+    container_name: saas-pedidos-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CADDY_EMAIL: ${CADDY_EMAIL:-admin@codework-studio.com}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata_prod:
+  backend_storage_prod:
+  caddy_data:
+  caddy_config:

@@ -1,4 +1,4 @@
-import { getStorefrontUrl } from '../../utils/tenantHost'
+import { getStorefrontUrl, getTenantHostLabel } from '../../utils/tenantHost'
 
 export default function Sidebar({
   tenant,
@@ -62,7 +62,7 @@ export default function Sidebar({
                     </span>
                   </div>
                   <span className="font-mono text-[10px] text-blue-300 truncate block">
-                    {tenant?.slug}.localhost
+                    {getTenantHostLabel(tenant?.slug)}
                   </span>
                 </div>
               </div>

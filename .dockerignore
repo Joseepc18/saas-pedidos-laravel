@@ -1,6 +1,11 @@
 .git
+.github
+.env
+.env.prod
 backend/vendor
 backend/.env
+backend/bootstrap/cache/*.php
+backend/storage/logs/*.log
 frontend/node_modules
 frontend/dist
 frontend/.env

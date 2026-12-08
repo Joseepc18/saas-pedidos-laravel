@@ -4,6 +4,7 @@ import CartPanel from '../components/storefront/CartPanel'
 import CustomerAuthModal from '../components/storefront/CustomerAuthModal'
 import MyOrdersList from '../components/storefront/MyOrdersList'
 import { formatCurrency } from '../utils/formatters'
+import { getTenantHostLabel } from '../utils/tenantHost'
 
 export default function StorefrontPage({ slug }) {
   const [store, setStore] = useState(null)
@@ -209,7 +210,7 @@ export default function StorefrontPage({ slug }) {
   if (loading && !store) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] font-mono text-sm text-[#5C606A]">
-        Cargando tienda {slug}.localhost...
+        Cargando tienda {getTenantHostLabel(slug)}...
       </div>
     )
   }
@@ -226,7 +227,7 @@ export default function StorefrontPage({ slug }) {
           </h1>
           <p className="text-sm text-[#5C606A]">{notFoundError}</p>
           <p className="font-mono text-xs text-zinc-500">
-            Subdominio consultado: {slug}.localhost
+            Subdominio consultado: {getTenantHostLabel(slug)}
           </p>
         </div>
       </div>
@@ -256,7 +257,7 @@ export default function StorefrontPage({ slug }) {
                   {store.tenant.name}
                 </span>
                 <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white/10 text-blue-300">
-                  {store.tenant.slug}.localhost
+                  {getTenantHostLabel(store.tenant.slug)}
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400">Tienda oficial en línea</p>

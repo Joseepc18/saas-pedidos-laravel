@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\StorefrontAuthController;
 use App\Http\Controllers\Api\StorefrontController;
+use App\Models\Tenant;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +26,34 @@ Route::get('/health', function () {
         'app' => config('app.name'),
         'database' => $database,
     ], $statusCode);
+});
+
+// Validación interna para emisión automática de certificados HTTPS (Caddy On-Demand TLS)
+Route::get('/internal/caddy-check', function (Request $request) {
+    $domain = strtolower(trim((string) $request->query('domain', '')));
+    $baseDomain = strtolower(trim((string) config('app.base_domain', '')));
+
+    if ($domain === '' || $baseDomain === '') {
+        return response('Forbidden', 403);
+    }
+
+    if ($domain === $baseDomain) {
+        return response('OK', 200);
+    }
+
+    $suffix = '.'.$baseDomain;
+    if (! str_ends_with($domain, $suffix)) {
+        return response('Forbidden', 403);
+    }
+
+    $slug = substr($domain, 0, -strlen($suffix));
+    if ($slug === '' || str_contains($slug, '.')) {
+        return response('Forbidden', 403);
+    }
+
+    return Tenant::where('slug', $slug)->exists()
+        ? response('OK', 200)
+        : response('Not Found', 404);
 });
 
 // Autenticación de dueños y registro de nuevas tiendas

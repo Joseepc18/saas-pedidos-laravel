@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { slugify } from '../utils/tenantHost'
+import {
+  getBaseDomainWithPort,
+  getTenantHostLabel,
+  slugify,
+} from '../utils/tenantHost'
 
 export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
   const [mode, setMode] = useState('login')
@@ -245,7 +249,7 @@ export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
               <div className="mb-6">
                 {expectedSlug && (
                   <span className="inline-block mb-2 font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#1D4ED8]">
-                    {expectedSlug}.localhost/admin
+                    {getTenantHostLabel(expectedSlug)}/admin
                   </span>
                 )}
                 <h2 className="font-display text-2xl font-semibold tracking-tight text-[#111318]">
@@ -357,7 +361,7 @@ export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
                       className="w-full px-3 py-2 text-sm font-mono bg-white text-[#111318] focus:outline-none"
                     />
                     <span className="px-2.5 py-2 text-xs font-mono bg-[#F7F7F4] text-zinc-500 border-l border-[#E4E4DF] shrink-0">
-                      .localhost:5173
+                      .{getBaseDomainWithPort()}
                     </span>
                   </div>
                 </div>

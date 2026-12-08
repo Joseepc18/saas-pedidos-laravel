@@ -14,6 +14,7 @@ import {
   getCentralAppUrl,
   getSubdomainSlug,
   getTenantAdminUrl,
+  getTenantHostLabel,
   isAdminPath,
 } from './utils/tenantHost'
 
@@ -241,7 +242,7 @@ function AdminApp({ expectedSlug }) {
                 {session.tenant?.name}
               </span>
               <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
-                {session.tenant?.slug}.localhost/admin
+                {getTenantHostLabel(session.tenant?.slug)}/admin
               </span>
             </div>
 

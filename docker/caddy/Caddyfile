@@ -1,0 +1,36 @@
+{
+    email {$CADDY_EMAIL:admin@codework-studio.com}
+    on_demand_tls {
+        ask http://backend:8000/api/internal/caddy-check
+    }
+}
+
+https:// {
+    tls {
+        on_demand
+    }
+
+    encode gzip zstd
+
+    handle /api/internal/* {
+        respond 404
+    }
+
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /storage/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /images/* {
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        root * /srv/frontend
+        try_files {path} /index.html
+        file_server
+    }
+}

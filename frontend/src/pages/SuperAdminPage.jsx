@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import Toast from '../components/layout/Toast'
 import CreateTenantModal from '../components/superadmin/CreateTenantModal'
+import PlatformOverviewSection from '../components/superadmin/PlatformOverviewSection'
+import TenantAccessModal from '../components/superadmin/TenantAccessModal'
 import TenantBrandingModal from '../components/tenant/TenantBrandingModal'
 import { formatCurrency, formatDateTime } from '../utils/formatters'
 import {
@@ -13,6 +15,7 @@ import {
 
 export default function SuperAdminPage({ user, onLogout }) {
   const [tenants, setTenants] = useState([])
+  const [recentOrders, setRecentOrders] = useState([])
   const [summary, setSummary] = useState({
     total_tenants: 0,
     active_tenants: 0,
@@ -22,11 +25,13 @@ export default function SuperAdminPage({ user, onLogout }) {
     total_customers: 0,
     total_revenue: 0,
   })
+  const [activeView, setActiveView] = useState('overview')
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingTenant, setEditingTenant] = useState(null)
+  const [accessModalState, setAccessModalState] = useState(null)
   const [togglingTenantId, setTogglingTenantId] = useState(null)
   const [toast, setToast] = useState(null)
 
@@ -45,6 +50,7 @@ export default function SuperAdminPage({ user, onLogout }) {
     try {
       const res = await api.getAdminTenants()
       setTenants(res.data || [])
+      setRecentOrders(res.recent_orders || [])
       if (res.summary) {
         setSummary(res.summary)
       }
@@ -78,12 +84,17 @@ export default function SuperAdminPage({ user, onLogout }) {
     })
   }, [tenants, searchQuery, statusFilter])
 
-  async function handleCreateTenant(formData) {
+  async function handleCreateTenant(formData, initialPassword = '') {
     const res = await api.createAdminTenant(formData)
     showToast(
       'success',
       `Tienda "${res.data.name}" creada y disponible en ${getTenantHostLabel(res.data.slug)}.`,
     )
+    setAccessModalState({
+      tenant: res.data,
+      initialPassword,
+      isNewlyCreated: true,
+    })
     await loadTenants()
   }
 
@@ -152,10 +163,40 @@ export default function SuperAdminPage({ user, onLogout }) {
               <nav className="space-y-1">
                 <button
                   type="button"
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]"
+                  onClick={() => setActiveView('overview')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors cursor-pointer ${
+                    activeView === 'overview'
+                      ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.04] border-l-2 border-transparent'
+                  }`}
                 >
                   <span className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-[19px] text-blue-400">
+                    <span
+                      className={`material-symbols-outlined text-[19px] ${
+                        activeView === 'overview' ? 'text-blue-400' : 'text-zinc-500'
+                      }`}
+                    >
+                      dashboard
+                    </span>
+                    <span>Resumen</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('stores')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors cursor-pointer ${
+                    activeView === 'stores'
+                      ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.04] border-l-2 border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={`material-symbols-outlined text-[19px] ${
+                        activeView === 'stores' ? 'text-blue-400' : 'text-zinc-500'
+                      }`}
+                    >
                       storefront
                     </span>
                     <span>Tiendas</span>
@@ -215,7 +256,12 @@ export default function SuperAdminPage({ user, onLogout }) {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value)
+                    if (e.target.value.trim() && activeView !== 'stores') {
+                      setActiveView('stores')
+                    }
+                  }}
                   placeholder="Buscar tienda, subdominio o dueño..."
                   className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#F7F7F4] border border-[#E4E4DF] rounded-[6px] text-[#111318] placeholder:text-[#5C606A] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
                 />
@@ -235,13 +281,30 @@ export default function SuperAdminPage({ user, onLogout }) {
         <Toast toast={toast} />
 
         <main className="p-6 lg:p-8 max-w-[1520px] w-full mx-auto flex-1 space-y-6">
-          <div>
-            <h1 className="text-2xl font-display font-bold tracking-tight text-[#111318]">
-              Gestión de Tiendas
-            </h1>
-            <p className="text-sm text-[#5C606A] mt-0.5">
-              Crea nuevas tiendas, administra sus accesos y supervisa el rendimiento global de la plataforma
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-display font-bold tracking-tight text-[#111318]">
+                {activeView === 'overview'
+                  ? 'Resumen de Plataforma'
+                  : 'Gestión de Tiendas'}
+              </h1>
+              <p className="text-sm text-[#5C606A] mt-0.5">
+                {activeView === 'overview'
+                  ? 'Supervisa ventas globales, actividad reciente y accesos rápidos de cada tienda'
+                  : 'Crea nuevas tiendas, comparte los enlaces de acceso al dueño y administra su estado'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadTenants}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-[6px] text-xs font-medium text-[#5C606A] hover:text-[#111318] bg-white border border-[#E4E4DF] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <span className={`material-symbols-outlined text-[16px] ${loading ? 'animate-spin' : ''}`}>
+                refresh
+              </span>
+              <span>Actualizar</span>
+            </button>
           </div>
 
           {/* 4 Global KPI Cards */}
@@ -291,194 +354,222 @@ export default function SuperAdminPage({ user, onLogout }) {
             </div>
           </section>
 
-          {/* Filters + Refresh */}
-          <section className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              {[
-                { id: 'all', label: `Todas (${summary.total_tenants})` },
-                { id: 'active', label: `Activas (${summary.active_tenants})` },
-                { id: 'suspended', label: `Suspendidas (${summary.suspended_tenants})` },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setStatusFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-[6px] text-xs transition-colors cursor-pointer ${
-                    statusFilter === opt.id
-                      ? 'font-semibold bg-[#111318] text-white'
-                      : 'font-medium bg-white border border-[#E4E4DF] text-[#5C606A] hover:text-[#111318]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+          {activeView === 'overview' ? (
+            <PlatformOverviewSection
+              tenants={tenants}
+              recentOrders={recentOrders}
+              totalRevenue={Number(summary.total_revenue || 0)}
+              onOpenAccess={(tenant) =>
+                setAccessModalState({
+                  tenant,
+                  initialPassword: '',
+                  isNewlyCreated: false,
+                })
+              }
+              onGoToStores={() => setActiveView('stores')}
+            />
+          ) : (
+            <>
+              {/* Filters */}
+              <section className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  {[
+                    { id: 'all', label: `Todas (${summary.total_tenants})` },
+                    { id: 'active', label: `Activas (${summary.active_tenants})` },
+                    { id: 'suspended', label: `Suspendidas (${summary.suspended_tenants})` },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setStatusFilter(opt.id)}
+                      className={`px-3 py-1.5 rounded-[6px] text-xs transition-colors cursor-pointer ${
+                        statusFilter === opt.id
+                          ? 'font-semibold bg-[#111318] text-white'
+                          : 'font-medium bg-white border border-[#E4E4DF] text-[#5C606A] hover:text-[#111318]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
 
-            <button
-              type="button"
-              onClick={loadTenants}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-medium text-[#5C606A] hover:text-[#111318] hover:bg-black/5 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <span className={`material-symbols-outlined text-[16px] ${loading ? 'animate-spin' : ''}`}>
-                refresh
-              </span>
-              <span>Actualizar</span>
-            </button>
-          </section>
-
-          {/* Stores Table */}
-          <section className="bg-white border border-[#E4E4DF] rounded-[8px] overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-[#E4E4DF] bg-[#F7F7F4] text-[11px] font-mono uppercase tracking-wider text-[#5C606A]">
-                    <th className="py-3 px-4">Tienda</th>
-                    <th className="py-3 px-4">Dueño</th>
-                    <th className="py-3 px-4 text-center">Productos</th>
-                    <th className="py-3 px-4 text-center">Pedidos</th>
-                    <th className="py-3 px-4 text-center">Clientes</th>
-                    <th className="py-3 px-4 text-right">Ventas</th>
-                    <th className="py-3 px-4">Estado</th>
-                    <th className="py-3 px-4 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4E4DF]">
-                  {filteredTenants.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-10 text-center text-sm text-[#5C606A]">
-                        {loading ? 'Cargando tiendas...' : 'No se encontraron tiendas.'}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredTenants.map((tenant) => {
-                      const busy = togglingTenantId === tenant.id
-                      return (
-                        <tr
-                          key={tenant.id}
-                          className="hover:bg-[#F7F7F4]/60 transition-colors"
-                        >
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-3">
-                              {tenant.logo_url ? (
-                                <img
-                                  src={tenant.logo_url}
-                                  alt={tenant.name}
-                                  className="w-10 h-10 rounded-[7px] object-cover border border-[#E4E4DF] bg-[#F7F7F4] shrink-0"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-[7px] border border-[#E4E4DF] bg-[#F7F7F4] flex items-center justify-center text-[#5C606A] shrink-0">
-                                  <span className="material-symbols-outlined text-[18px]">
-                                    storefront
-                                  </span>
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <p className="font-semibold text-[#111318] truncate">
-                                  {tenant.name}
-                                </p>
-                                <div className="flex items-center gap-2 text-[11px] font-mono">
-                                  <a
-                                    href={getStorefrontUrl(tenant.slug)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[#1D4ED8] hover:underline truncate"
-                                  >
-                                    {getTenantHostLabel(tenant.slug)}
-                                  </a>
-                                  <span className="text-[#E4E4DF]">·</span>
-                                  <a
-                                    href={getTenantAdminUrl(tenant.slug)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[#5C606A] hover:text-[#111318] hover:underline"
-                                  >
-                                    /admin
-                                  </a>
-                                </div>
-                                {tenant.created_at && (
-                                  <p className="text-[10px] text-[#5C606A] mt-0.5">
-                                    Creada: {formatDateTime(tenant.created_at)}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            {tenant.owner ? (
-                              <div>
-                                <p className="text-sm font-medium text-[#111318]">
-                                  {tenant.owner.name}
-                                </p>
-                                <p className="font-mono text-xs text-[#5C606A]">
-                                  {tenant.owner.email}
-                                </p>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-[#5C606A]">Sin dueño</span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-center font-mono text-xs">
-                            {tenant.products_count}
-                          </td>
-                          <td className="py-3.5 px-4 text-center font-mono text-xs">
-                            {tenant.orders_count}
-                          </td>
-                          <td className="py-3.5 px-4 text-center font-mono text-xs">
-                            {tenant.customers_count}
-                          </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-[#111318] whitespace-nowrap">
-                            {formatCurrency(tenant.revenue)}
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            {tenant.is_active ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                                Activa
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700 border border-red-200">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
-                                Suspendida
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setEditingTenant(tenant)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#111318] hover:text-[#1D4ED8] hover:bg-blue-50 border border-[#E4E4DF] hover:border-[#1D4ED8] transition-colors cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">
-                                  edit
-                                </span>
-                                <span>Editar</span>
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => handleToggleStatus(tenant)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
-                                  tenant.is_active
-                                    ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
-                                    : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
-                                }`}
-                              >
-                                <span>
-                                  {tenant.is_active ? 'Suspender' : 'Activar'}
-                                </span>
-                              </button>
-                            </div>
+              {/* Stores Table */}
+              <section className="bg-white border border-[#E4E4DF] rounded-[8px] overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E4E4DF] bg-[#F7F7F4] text-[11px] font-mono uppercase tracking-wider text-[#5C606A]">
+                        <th className="py-3 px-4">Tienda y Enlaces</th>
+                        <th className="py-3 px-4">Dueño</th>
+                        <th className="py-3 px-4 text-center">Productos</th>
+                        <th className="py-3 px-4 text-center">Pedidos</th>
+                        <th className="py-3 px-4 text-center">Clientes</th>
+                        <th className="py-3 px-4 text-right">Ventas</th>
+                        <th className="py-3 px-4">Estado</th>
+                        <th className="py-3 px-4 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E4E4DF]">
+                      {filteredTenants.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="py-10 text-center text-sm text-[#5C606A]">
+                            {loading ? 'Cargando tiendas...' : 'No se encontraron tiendas.'}
                           </td>
                         </tr>
-                      )
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                      ) : (
+                        filteredTenants.map((tenant) => {
+                          const busy = togglingTenantId === tenant.id
+                          return (
+                            <tr
+                              key={tenant.id}
+                              className="hover:bg-[#F7F7F4]/60 transition-colors"
+                            >
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-start gap-3">
+                                  {tenant.logo_url ? (
+                                    <img
+                                      src={tenant.logo_url}
+                                      alt={tenant.name}
+                                      className="w-10 h-10 rounded-[7px] object-cover border border-[#E4E4DF] bg-[#F7F7F4] shrink-0 mt-0.5"
+                                    />
+                                  ) : (
+                                    <div className="w-10 h-10 rounded-[7px] border border-[#E4E4DF] bg-[#F7F7F4] flex items-center justify-center text-[#5C606A] shrink-0 mt-0.5">
+                                      <span className="material-symbols-outlined text-[18px]">
+                                        storefront
+                                      </span>
+                                    </div>
+                                  )}
+                                  <div className="min-w-0 space-y-1">
+                                    <p className="font-semibold text-[#111318] truncate">
+                                      {tenant.name}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                      <a
+                                        href={getTenantAdminUrl(tenant.slug)}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] border border-blue-200 hover:bg-blue-100 font-medium transition-colors"
+                                      >
+                                        <span className="material-symbols-outlined text-[13px]">
+                                          admin_panel_settings
+                                        </span>
+                                        <span>Panel dueño</span>
+                                      </a>
+                                      <a
+                                        href={getStorefrontUrl(tenant.slug)}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F7F7F4] text-[#111318] border border-[#E4E4DF] hover:border-[#1D4ED8] font-medium transition-colors"
+                                      >
+                                        <span className="material-symbols-outlined text-[13px]">
+                                          storefront
+                                        </span>
+                                        <span>Tienda pública</span>
+                                      </a>
+                                    </div>
+                                    <p className="font-mono text-[10px] text-[#5C606A] truncate">
+                                      {getTenantHostLabel(tenant.slug)}
+                                      {tenant.created_at
+                                        ? ` · Creada: ${formatDateTime(tenant.created_at)}`
+                                        : ''}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                {tenant.owner ? (
+                                  <div>
+                                    <p className="text-sm font-medium text-[#111318]">
+                                      {tenant.owner.name}
+                                    </p>
+                                    <p className="font-mono text-xs text-[#5C606A]">
+                                      {tenant.owner.email}
+                                    </p>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-[#5C606A]">Sin dueño</span>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 text-center font-mono text-xs">
+                                {tenant.products_count}
+                              </td>
+                              <td className="py-3.5 px-4 text-center font-mono text-xs">
+                                {tenant.orders_count}
+                              </td>
+                              <td className="py-3.5 px-4 text-center font-mono text-xs">
+                                {tenant.customers_count}
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-mono font-semibold tabular-nums text-[#111318] whitespace-nowrap">
+                                {formatCurrency(tenant.revenue)}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                {tenant.is_active ? (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                                    Activa
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                                    Suspendida
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAccessModalState({
+                                        tenant,
+                                        initialPassword: '',
+                                        isNewlyCreated: false,
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#1D4ED8] bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">
+                                      key
+                                    </span>
+                                    <span>Accesos</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingTenant(tenant)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-[#111318] hover:text-[#1D4ED8] hover:bg-blue-50 border border-[#E4E4DF] hover:border-[#1D4ED8] transition-colors cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">
+                                      edit
+                                    </span>
+                                    <span>Editar</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => handleToggleStatus(tenant)}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] text-xs font-medium border transition-colors cursor-pointer disabled:opacity-50 ${
+                                      tenant.is_active
+                                        ? 'bg-red-50 hover:bg-red-100 text-red-700 border-red-200'
+                                        : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                                    }`}
+                                  >
+                                    <span>
+                                      {tenant.is_active ? 'Suspender' : 'Activar'}
+                                    </span>
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </>
+          )}
         </main>
       </div>
 
@@ -494,6 +585,15 @@ export default function SuperAdminPage({ user, onLogout }) {
           tenant={editingTenant}
           onSave={handleUpdateTenant}
           onClose={() => setEditingTenant(null)}
+        />
+      )}
+
+      {accessModalState && (
+        <TenantAccessModal
+          tenant={accessModalState.tenant}
+          initialPassword={accessModalState.initialPassword}
+          isNewlyCreated={accessModalState.isNewlyCreated}
+          onClose={() => setAccessModalState(null)}
         />
       )}
     </div>

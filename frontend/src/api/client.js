@@ -80,16 +80,34 @@ async function request(path, { method = 'GET', body, token } = {}) {
 export const api = {
   health: () => request('/health', { token: '' }),
 
-  // Dueño de tienda (RBAC: owner)
+  // Autenticación plataforma (Super Admin y Dueño)
   login: (email, password, slug = null) =>
     request('/login', {
       method: 'POST',
       body: slug ? { email, password, slug } : { email, password },
       token: '',
     }),
-  registerTenant: (data) =>
-    request('/register-tenant', { method: 'POST', body: data, token: '' }),
+  session: () => request('/session'),
   logout: () => request('/logout', { method: 'POST' }),
+
+  // Super Administrador de Plataforma (RBAC: super_admin)
+  getAdminTenants: () => request('/admin/tenants'),
+  createAdminTenant: (data) =>
+    request('/admin/tenants', { method: 'POST', body: data }),
+  updateAdminTenant: (id, data) => {
+    if (data instanceof FormData) {
+      data.append('_method', 'PUT')
+      return request(`/admin/tenants/${id}`, { method: 'POST', body: data })
+    }
+    return request(`/admin/tenants/${id}`, { method: 'PUT', body: data })
+  },
+  updateAdminTenantStatus: (id, isActive) =>
+    request(`/admin/tenants/${id}/status`, {
+      method: 'PATCH',
+      body: { is_active: isActive },
+    }),
+
+  // Dueño de tienda (RBAC: owner)
   me: () => request('/me'),
   updateTenant: (data) => {
     if (data instanceof FormData) {

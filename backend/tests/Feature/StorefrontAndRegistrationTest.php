@@ -18,24 +18,72 @@ class StorefrontAndRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_can_register_new_tenant_and_public_storefront_exposes_no_customer_pii(): void
+    public function test_only_super_admin_can_create_tenant_and_public_storefront_exposes_no_customer_pii(): void
     {
-        $register = $this->postJson('/api/register-tenant', [
-            'store_name' => 'CompuStore Quito',
-            'slug' => 'compustore-quito',
-            'name' => 'José Pérez',
-            'email' => 'jose@compustore.test',
+        // El registro público de tiendas está deshabilitado (solo Super Admin)
+        $this->postJson('/api/register-tenant', [
+            'store_name' => 'Intento Público',
+            'slug' => 'intento-publico',
+            'name' => 'Anónimo',
+            'email' => 'anon@test.com',
             'password' => 'secret123',
+        ])->assertStatus(404);
+
+        $this->postJson('/api/admin/tenants', [])->assertStatus(401);
+
+        $superAdmin = User::create([
+            'tenant_id' => null,
+            'role' => 'super_admin',
+            'name' => 'Administrador TechOrders',
+            'email' => 'superadmin@techorders.test',
+            'password' => Hash::make('password'),
         ]);
 
-        $register->assertCreated()
-            ->assertJsonPath('tenant.slug', 'compustore-quito')
-            ->assertJsonPath('user.role', 'owner')
-            ->assertJsonStructure(['token', 'user', 'tenant']);
+        $loginAdmin = $this->postJson('/api/login', [
+            'email' => 'superadmin@techorders.test',
+            'password' => 'password',
+        ])->assertOk()
+            ->assertJsonPath('user.role', 'super_admin')
+            ->assertJsonPath('tenant', null);
 
-        $token = $register->json('token');
+        $adminToken = $loginAdmin->json('token');
 
-        $this->withToken($token)
+        $created = $this->withToken($adminToken)
+            ->postJson('/api/admin/tenants', [
+                'store_name' => 'CompuStore Quito',
+                'slug' => 'compustore-quito',
+                'name' => 'José Pérez',
+                'email' => 'jose@compustore.test',
+                'password' => 'secret123',
+            ]);
+
+        $created->assertCreated()
+            ->assertJsonPath('data.slug', 'compustore-quito')
+            ->assertJsonPath('data.is_active', true)
+            ->assertJsonPath('data.owner.email', 'jose@compustore.test');
+
+        // El dueño recién creado inicia sesión y agrega productos a su tienda
+        $this->app['auth']->forgetGuards();
+        $ownerLogin = $this->postJson('/api/login', [
+            'email' => 'jose@compustore.test',
+            'password' => 'secret123',
+            'slug' => 'compustore-quito',
+        ])->assertOk()
+            ->assertJsonPath('user.role', 'owner');
+
+        $ownerToken = $ownerLogin->json('token');
+
+        // Un dueño NO puede crear otras tiendas ni ver /api/admin/tenants (403 RBAC)
+        $this->withToken($ownerToken)->getJson('/api/admin/tenants')->assertStatus(403);
+        $this->withToken($ownerToken)->postJson('/api/admin/tenants', [
+            'store_name' => 'Otra Tienda',
+            'slug' => 'otra-tienda',
+            'name' => 'Hack',
+            'email' => 'hack@otra.test',
+            'password' => 'secret123',
+        ])->assertStatus(403);
+
+        $this->withToken($ownerToken)
             ->postJson('/api/products', [
                 'name' => 'SSD NVMe 1TB',
                 'sku' => 'CS-SSD-001',
@@ -496,20 +544,30 @@ class StorefrontAndRegistrationTest extends TestCase
     {
         Storage::fake('public');
 
+        $superAdmin = User::create([
+            'tenant_id' => null,
+            'role' => 'super_admin',
+            'name' => 'Admin Plataforma',
+            'email' => 'superadmin@techorders.test',
+            'password' => Hash::make('password'),
+        ]);
+        $adminToken = $superAdmin->createToken('super-admin')->plainTextToken;
+
         $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
         $logoFile = UploadedFile::fake()->createWithContent('marca.png', $tinyPng);
 
-        $register = $this->post('/api/register-tenant', [
-            'store_name' => 'ElectroLogo',
-            'slug' => 'electro-logo',
-            'name' => 'María Dueña',
-            'email' => 'maria@electrologo.test',
-            'password' => 'secret123',
-            'logo' => $logoFile,
-        ], ['Accept' => 'application/json']);
+        $created = $this->withToken($adminToken)
+            ->post('/api/admin/tenants', [
+                'store_name' => 'ElectroLogo',
+                'slug' => 'electro-logo',
+                'name' => 'María Dueña',
+                'email' => 'maria@electrologo.test',
+                'password' => 'secret123',
+                'logo' => $logoFile,
+            ], ['Accept' => 'application/json']);
 
-        $register->assertCreated();
-        $logoUrl = (string) $register->json('tenant.logo_url');
+        $created->assertCreated();
+        $logoUrl = (string) $created->json('data.logo_url');
         $this->assertStringContainsString('/storage/logos/', $logoUrl);
 
         // El subdominio público expone el logo de la tienda
@@ -518,7 +576,13 @@ class StorefrontAndRegistrationTest extends TestCase
             ->assertJsonPath('tenant.logo_url', $logoUrl);
 
         // El dueño puede cambiar su logo a una URL externa desde PUT /api/tenant
-        $ownerToken = $register->json('token');
+        $this->app['auth']->forgetGuards();
+        $ownerLogin = $this->postJson('/api/login', [
+            'email' => 'maria@electrologo.test',
+            'password' => 'secret123',
+        ])->assertOk();
+
+        $ownerToken = $ownerLogin->json('token');
         $this->withToken($ownerToken)
             ->putJson('/api/tenant', [
                 'name' => 'ElectroLogo Pro',
@@ -542,6 +606,65 @@ class StorefrontAndRegistrationTest extends TestCase
                 'logo_url' => 'https://evil.test/logo.png',
             ])
             ->assertStatus(403);
+    }
+
+    public function test_super_admin_can_list_suspend_and_reactivate_tenants(): void
+    {
+        $superAdmin = User::create([
+            'tenant_id' => null,
+            'role' => 'super_admin',
+            'name' => 'Admin Plataforma',
+            'email' => 'superadmin@techorders.test',
+            'password' => Hash::make('password'),
+        ]);
+        $adminToken = $superAdmin->createToken('super-admin')->plainTextToken;
+
+        $tenant = Tenant::create(['name' => 'Tienda Norte Tech', 'slug' => 'tienda-norte', 'is_active' => true]);
+        $owner = User::create([
+            'tenant_id' => $tenant->id,
+            'role' => 'owner',
+            'name' => 'Ana Torres',
+            'email' => 'admin@tiendanorte.test',
+            'password' => Hash::make('password'),
+        ]);
+        $ownerToken = $owner->createToken('owner')->plainTextToken;
+
+        // Super Admin lista todas las tiendas y sus métricas
+        $this->withToken($adminToken)
+            ->getJson('/api/admin/tenants')
+            ->assertOk()
+            ->assertJsonPath('summary.total_tenants', 1)
+            ->assertJsonPath('summary.active_tenants', 1)
+            ->assertJsonPath('data.0.slug', 'tienda-norte');
+
+        // Super Admin suspende la tienda
+        $this->withToken($adminToken)
+            ->patchJson("/api/admin/tenants/{$tenant->id}/status", ['is_active' => false])
+            ->assertOk()
+            ->assertJsonPath('data.is_active', false);
+
+        // La tienda suspendida bloquea tienda pública, login y API del dueño con 403
+        $this->getJson('/api/store/tienda-norte')->assertStatus(403);
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/login', [
+            'email' => 'admin@tiendanorte.test',
+            'password' => 'password',
+        ])->assertStatus(403);
+
+        $this->withToken($ownerToken)->getJson('/api/orders')->assertStatus(403);
+
+        // Super Admin reactiva la tienda y vuelve a operar normalmente
+        $this->app['auth']->forgetGuards();
+        $this->withToken($adminToken)
+            ->patchJson("/api/admin/tenants/{$tenant->id}/status", ['is_active' => true])
+            ->assertOk()
+            ->assertJsonPath('data.is_active', true);
+
+        $this->getJson('/api/store/tienda-norte')->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($ownerToken)->getJson('/api/orders')->assertOk();
     }
 
     public function test_caddy_on_demand_tls_allows_base_domain_and_existing_tenants_only(): void

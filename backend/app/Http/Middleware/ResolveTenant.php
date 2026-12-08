@@ -20,7 +20,13 @@ class ResolveTenant
 
         if (! $tenant) {
             return response()->json([
-                'message' => 'El usuario autenticado no tiene una tienda (tenant) asociada.',
+                'message' => 'El usuario autenticado no tiene una tienda asociada.',
+            ], 403);
+        }
+
+        if (! $tenant->is_active) {
+            return response()->json([
+                'message' => 'Esta tienda se encuentra suspendida. Contacta al administrador de la plataforma.',
             ], 403);
         }
 

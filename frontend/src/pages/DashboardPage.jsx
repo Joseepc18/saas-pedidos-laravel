@@ -33,7 +33,7 @@ export default function DashboardPage({
             Dashboard — {tenant?.name}
           </h1>
           <p className="text-sm text-[#5C606A] mt-0.5">
-            Resumen operativo, inventario y estado de notificaciones en segundo plano
+            Resumen de ventas, inventario y actividad reciente de tu tienda
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export default function DashboardPage({
       {/* 4 Executive KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-[#E4E4DF] rounded-[8px] p-4">
-          <p className="text-xs font-medium text-[#5C606A]">Ingresos del Tenant</p>
+          <p className="text-xs font-medium text-[#5C606A]">Ingresos Totales</p>
           <div className="flex items-baseline justify-between mt-2">
             <span className="text-2xl font-display font-bold tabular-nums text-[#111318]">
               {formatCurrency(stats.revenue)}
@@ -114,7 +114,7 @@ export default function DashboardPage({
           <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
             <div>
               <h2 className="font-display font-bold text-base text-[#111318]">
-                Máquina de Estados
+                Estado de Pedidos
               </h2>
               <p className="text-xs text-[#5C606A]">
                 Distribución actual de pedidos por estado
@@ -214,10 +214,10 @@ export default function DashboardPage({
         <div className="px-5 py-4 border-b border-[#E4E4DF] flex items-center justify-between">
           <div>
             <h2 className="font-display font-bold text-base text-[#111318]">
-              Últimos Pedidos y Cola de Notificaciones
+              Últimos Pedidos
             </h2>
             <p className="text-xs text-[#5C606A]">
-              Actividad reciente procesada en PostgreSQL y Laravel Queues
+              Actividad más reciente registrada en tu tienda
             </p>
           </div>
           <button
@@ -237,7 +237,7 @@ export default function DashboardPage({
                 <th className="py-2.5 px-4">Origen</th>
                 <th className="py-2.5 px-4 text-right">Total</th>
                 <th className="py-2.5 px-4">Estado</th>
-                <th className="py-2.5 px-4">Worker Cola</th>
+                <th className="py-2.5 px-4">Notificación</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E4DF]">
@@ -275,9 +275,9 @@ export default function DashboardPage({
                       </td>
                       <td className="py-3 px-4 text-xs">
                         {order.notified_at ? (
-                          <span className="text-emerald-700 font-medium">Notificado</span>
+                          <span className="text-emerald-700 font-medium">Enviada</span>
                         ) : (
-                          <span className="text-[#5C606A]">En cola</span>
+                          <span className="text-[#5C606A]">Pendiente</span>
                         )}
                       </td>
                     </tr>

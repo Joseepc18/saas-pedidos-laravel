@@ -130,7 +130,7 @@ export default function MyOrdersList({
                     Método:{' '}
                     <strong>
                       {order.payment_method === 'tarjeta_simulada'
-                        ? 'Tarjeta simulada'
+                        ? 'Tarjeta'
                         : 'Contra entrega'}
                     </strong>
                   </span>
@@ -141,7 +141,7 @@ export default function MyOrdersList({
                         Enviada ({formatDateTime(order.notified_at)})
                       </strong>
                     ) : (
-                      <strong>En cola de envío</strong>
+                      <strong>Pendiente</strong>
                     )}
                   </span>
                 </div>

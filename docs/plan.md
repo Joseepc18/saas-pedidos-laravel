@@ -50,8 +50,8 @@ tenants (1) ──< orders (N) >── users (1)
 orders  (1) ──< order_items (N) >── products (1)
 ```
 
-- **`tenants`**: `id`, `name`, `slug` (unique), `logo_path` (nullable), `created_at`, `updated_at`
-- **`users`**: `id`, `tenant_id` (FK → `tenants.id`), `role` (`owner` | `customer`), `name`, `email` *(único compuesto `(tenant_id, email)`)*, `password`, `created_at`, `updated_at`
+- **`tenants`**: `id`, `name`, `slug` (unique), `logo_path` (nullable), `is_active` (`boolean`, default `true`), `created_at`, `updated_at`
+- **`users`**: `id`, `tenant_id` (FK nullable → `tenants.id`), `role` (`super_admin` | `owner` | `customer`), `name`, `email` *(único compuesto `(tenant_id, email)`)*, `password`, `created_at`, `updated_at`
 - **`products`**: `id`, `tenant_id` (FK → `tenants.id`), `name`, `sku`, `price` (`decimal(10,2)`), `stock` (`unsignedInteger`), `image_path` (nullable), `created_at`, `updated_at` *(único compuesto `(tenant_id, sku)`)*
 - **`orders`**: `id`, `tenant_id` (FK → `tenants.id`), `user_id` (FK nullable → operador), `customer_id` (FK nullable → cliente), `customer_name`, `customer_email`, `status`, `payment_method`, `payment_reference`, `total` (`decimal(10,2)`), `notified_at` (nullable timestamp), `created_at`, `updated_at`
 - **`order_items`**: `id`, `order_id` (FK → `orders.id` cascade), `product_id` (FK → `products.id`), `quantity`, `unit_price` (`decimal(10,2)`), `subtotal` (`decimal(10,2)`), `created_at`, `updated_at`
@@ -73,9 +73,13 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 | Método | Endpoint | Protección | Descripción |
 |---|---|---|---|
 | `GET` | `/api/health` | Pública | Estado del servicio y conexión a BD |
-| `POST` | `/api/login` | Pública | Autentica dueños (`role: owner`); valida subdominio si se envía `slug` |
-| `POST` | `/api/register-tenant` | Pública | Registra una nueva tienda (tenant) y su dueño (`role: owner`) |
+| `POST` | `/api/login` | Pública | Autentica `super_admin` (central) y `owner` (central o `/admin` de su subdominio) |
+| `GET` | `/api/session` | `auth:sanctum` | Retorna sesión activa (`super_admin` o `owner`) |
 | `POST` | `/api/logout` | `auth:sanctum` | Revoca el token actual |
+| `GET` | `/api/admin/tenants` | `auth:sanctum`, `role:super_admin` | Lista todas las tiendas con métricas globales de la plataforma |
+| `POST` | `/api/admin/tenants` | `auth:sanctum`, `role:super_admin` | Crea una nueva tienda (tenant) con su dueño y logo opcional (`201`) |
+| `PUT` | `/api/admin/tenants/{tenant}` | `auth:sanctum`, `role:super_admin` | Edita nombre y logo de cualquier tienda |
+| `PATCH` | `/api/admin/tenants/{tenant}/status` | `auth:sanctum`, `role:super_admin` | Activa o suspende una tienda (`is_active`) |
 | `GET` | `/api/me` | `auth:sanctum`, `tenant`, `role:owner` | Retorna dueño y tenant autenticado |
 | `PUT` | `/api/tenant` | `auth:sanctum`, `tenant`, `role:owner` | Actualiza nombre y logo de la tienda |
 | `GET` | `/api/products` | `auth:sanctum`, `tenant`, `role:owner` | Lista productos del tenant actual |

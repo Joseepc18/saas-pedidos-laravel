@@ -32,6 +32,12 @@ class ResolvePublicTenant
             ], 404);
         }
 
+        if (! $tenant->is_active) {
+            return response()->json([
+                'message' => "La tienda '{$tenant->name}' no está disponible temporalmente.",
+            ], 403);
+        }
+
         $this->tenantManager->setTenant($tenant);
 
         try {

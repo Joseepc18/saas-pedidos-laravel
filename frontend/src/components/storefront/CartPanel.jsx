@@ -26,7 +26,7 @@ export default function CartPanel({
             Tu Carrito y Pago
           </h2>
           <p className="text-xs text-[#5C606A]">
-            Checkout seguro con pago simulado
+            Finaliza tu compra de forma rápida y segura
           </p>
         </div>
         <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
@@ -186,9 +186,9 @@ export default function CartPanel({
                   : 'border-[#E4E4DF] text-[#5C606A]'
               }`}
             >
-              Tarjeta (Simulada)
+              Tarjeta de crédito / débito
               <span className="block font-normal text-[10px] text-[#5C606A] mt-0.5">
-                Aprueba y marca Pagado
+                Confirmación inmediata
               </span>
             </button>
             <button
@@ -202,7 +202,7 @@ export default function CartPanel({
             >
               Contra entrega
               <span className="block font-normal text-[10px] text-[#5C606A] mt-0.5">
-                Entra como Pendiente
+                Pagas al recibir tu pedido
               </span>
             </button>
           </div>

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\RegisterTenantRequest;
 use App\Http\Requests\Tenant\UpdateTenantRequest;
 use App\Models\Order;
 use App\Models\Product;
@@ -13,57 +12,11 @@ use App\Models\User;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
-    public function registerTenant(RegisterTenantRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-        $logoPath = null;
-
-        if ($request->hasFile('logo')) {
-            $stored = $request->file('logo')->store('logos', 'public');
-            $logoPath = '/storage/'.$stored;
-        } elseif (! empty($data['logo_url'])) {
-            $logoPath = trim((string) $data['logo_url']);
-        }
-
-        [$tenant, $user] = DB::transaction(function () use ($data, $logoPath): array {
-            $tenant = Tenant::create([
-                'name' => $data['store_name'],
-                'slug' => $data['slug'],
-                'logo_path' => $logoPath,
-            ]);
-
-            $user = User::create([
-                'tenant_id' => $tenant->id,
-                'role' => 'owner',
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password']),
-            ]);
-
-            return [$tenant, $user];
-        });
-
-        $token = $user->createToken('owner-token')->plainTextToken;
-
-        return response()->json([
-            'token' => $token,
-            'token_type' => 'Bearer',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ],
-            'tenant' => $tenant->toPublicArray(),
-        ], 201);
-    }
-
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->validated();
@@ -78,11 +31,19 @@ class AuthController extends Controller
                     'message' => "La tienda '{$slug}' no existe.",
                 ], 404);
             }
+
+            if (! $targetTenant->is_active) {
+                return response()->json([
+                    'message' => "La tienda '{$targetTenant->name}' se encuentra suspendida.",
+                ], 403);
+            }
         }
+
+        $allowedRoles = $slug ? ['owner'] : ['super_admin', 'owner'];
 
         $user = User::with('tenant')
             ->where('email', $email)
-            ->where('role', 'owner')
+            ->whereIn('role', $allowedRoles)
             ->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->password)) {
@@ -91,9 +52,31 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if ($user->isSuperAdmin()) {
+            $token = $user->createToken('super-admin-token')->plainTextToken;
+
+            return response()->json([
+                'token' => $token,
+                'token_type' => 'Bearer',
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                ],
+                'tenant' => null,
+            ]);
+        }
+
         if (! $user->tenant) {
             return response()->json([
-                'message' => 'El usuario no tiene una tienda (tenant) asociada.',
+                'message' => 'El usuario no tiene una tienda asociada.',
+            ], 403);
+        }
+
+        if (! $user->tenant->is_active) {
+            return response()->json([
+                'message' => "La tienda '{$user->tenant->name}' se encuentra suspendida. Contacta al administrador.",
             ], 403);
         }
 
@@ -108,6 +91,45 @@ class AuthController extends Controller
         return response()->json([
             'token' => $token,
             'token_type' => 'Bearer',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+            'tenant' => $user->tenant->toPublicArray(),
+        ]);
+    }
+
+    public function session(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->isSuperAdmin()) {
+            return response()->json([
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                ],
+                'tenant' => null,
+            ]);
+        }
+
+        if (! $user->isOwner() || ! $user->tenant) {
+            return response()->json([
+                'message' => 'Acceso denegado. No tienes permisos para esta sección.',
+            ], 403);
+        }
+
+        if (! $user->tenant->is_active) {
+            return response()->json([
+                'message' => 'Esta tienda se encuentra suspendida. Contacta al administrador.',
+            ], 403);
+        }
+
+        return response()->json([
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,

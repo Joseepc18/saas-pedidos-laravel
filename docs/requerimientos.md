@@ -41,7 +41,7 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - **RF-07 — Notificación asíncrona:** Al crear o cambiar el estado de un pedido, la API responde de inmediato sin bloquear al cliente y encola un Job en segundo plano que registra la notificación y actualiza la marca `notified_at` del pedido.
 - **RF-08 — Reinicio y recarga de datos en vivo:** El sistema permite eliminar por completo la base de datos y volver a levantar el esquema con datos iniciales consistentes mediante migraciones y seeders idempotentes (`php artisan migrate:fresh --seed`).
 - **RF-09 — Interfaz SPA operativa:** El frontend en React ofrece panel administrativo por subdominio (`http://{slug}.localhost:5173/admin`) y tienda pública para clientes (`http://{slug}.localhost:5173/`).
-- **RF-10 — Registro de tiendas y subdominios:** Nuevos comercios pueden registrarse en el dominio central (`POST /api/register-tenant`) obteniendo su tenant aislado y su subdominio propio.
+- **RF-10 — Administración de tiendas por Super Admin:** Solo el Super Administrador de plataforma (`role: super_admin`, sin `tenant_id`) puede crear nuevas tiendas (`POST /api/admin/tenants`), consultar métricas globales de todos los comercios (`GET /api/admin/tenants`), editar su identidad y activar o suspender tiendas (`PATCH /api/admin/tenants/{tenant}/status`). El registro público abierto de tiendas queda deshabilitado.
 - **RF-11 — Cuentas de cliente por tienda y RBAC:** Los clientes pueden registrarse e iniciar sesión exclusivamente dentro del subdominio de una tienda (`role: customer`), realizar compras con pago simulado y consultar únicamente sus propios pedidos. Un índice único compuesto `(tenant_id, email)` permite cuentas independientes por tienda. El control de acceso basado en roles (`role:owner` / `role:customer`) bloquea cualquier acceso cruzado entre roles o entre tiendas con `403 Forbidden`, y ninguna interfaz pública expone datos de terceros ni accesos administrativos.
 
 ---
@@ -146,3 +146,10 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Logos locales de fábrica para `Tienda Norte Tech` y `Tienda Sur Móvil` en `backend/public/images/logos/`
 - [x] Renderizado automático del logo por subdominio en el navbar de la tienda pública, el sidebar y encabezado del panel administrativo
 - [x] Feature Tests validando subida de logo al registrar, exposición pública en `/api/store/{slug}`, actualización vía `/api/tenant` y bloqueo RBAC `403` para clientes
+
+### Fase 12 — Panel Super Admin (3 Roles), Suspensión de Tiendas y UI Profesional
+- [x] Migración agregando `tenants.is_active` y bloqueo automático (`403`) en `ResolveTenant`, `ResolvePublicTenant` y `AuthController::login` cuando una tienda está suspendida
+- [x] Rol `super_admin` (`tenant_id = null`) sembrado en `DatabaseSeeder` (`superadmin@techorders.test`) con endpoints exclusivos `/api/admin/tenants` (`GET`, `POST`, `PUT`, `PATCH /status`) protegidos por `role:super_admin`
+- [x] Cierre del registro público de tiendas (`POST /api/register-tenant` removido) y pantalla dedicada `SuperAdminPage` + `CreateTenantModal` en el dominio central
+- [x] Limpieza completa de textos técnicos de desarrollo en el frontend React para presentar una interfaz comercial realista
+- [x] Feature Tests validando creación exclusiva por `super_admin`, bloqueo `403` a dueños/clientes y suspensión/reactivación de tiendas

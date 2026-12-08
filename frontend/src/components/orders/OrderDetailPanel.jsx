@@ -22,7 +22,7 @@ export default function OrderDetailPanel({
     return (
       <aside className="w-full bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-5">
         <div className="py-12 text-center text-sm text-[#5C606A]">
-          Selecciona un pedido de la tabla para ver su detalle y máquina de estados.
+          Selecciona un pedido de la tabla para ver su detalle y acciones disponibles.
         </div>
       </aside>
     )
@@ -58,11 +58,11 @@ export default function OrderDetailPanel({
 
       {/* State Machine Visual Stepper */}
       <div className="space-y-2">
-        <p className="text-xs font-medium text-[#5C606A]">Máquina de Estados</p>
+        <p className="text-xs font-medium text-[#5C606A]">Progreso del Pedido</p>
         {order.status === 'cancelado' ? (
           <div className="p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
             <span className="material-symbols-outlined text-[16px]">cancel</span>
-            <span>Pedido cancelado — inventario restaurado mediante transacción SQL.</span>
+            <span>Pedido cancelado — el stock fue restaurado al inventario.</span>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2 text-center">
@@ -154,13 +154,13 @@ export default function OrderDetailPanel({
             notifications_active
           </span>
           <span className="text-xs font-medium text-[#5C606A]">
-            Notificación en cola
+            Notificación al cliente
           </span>
         </div>
         <span className="font-mono text-[11px] text-[#111318]">
           {order.notified_at
             ? formatDateTime(order.notified_at)
-            : 'pendiente (worker)'}
+            : 'Pendiente'}
         </span>
       </div>
 

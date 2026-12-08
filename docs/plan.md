@@ -6,20 +6,39 @@ Este documento describe la arquitectura, las decisiones técnicas clave y el ord
 
 ## 1. Arquitectura general
 
+### Entorno local (Docker Compose)
+
 ```text
 +------------------+     HTTP / JSON      +----------------------------+       SQL (ACID)       +---------------+
 |   Frontend SPA   |  + Bearer Token      |     Backend API Laravel    | <--------------------> | PostgreSQL 16 |
-|  (React + Vite)  | <------------------> |  Middleware Auth (Sanctum) |                        |  (Tablas +    |
-|   Puerto 5173    |                      |  Middleware ResolveTenant  |                        |   Cola jobs)  |
-+------------------+                      |  Controller -> Service     |                        +---------------+
-                                          |  Eloquent ORM + Scope      |                                ^
+|  (React + Vite)  | <------------------> |  Capa 1: Auth (Sanctum)    |                        |  (Tablas +    |
+|   Puerto 5173    |                      |  Capa 2: ResolveTenant     |                        |   Cola jobs)  |
++------------------+                      |  Capa 3: EnsureUserRole    |                        +---------------+
+                                          |  Controller -> Service     |                                ^
+                                          |  Eloquent ORM + Scope      |                                |
                                           +-------------+--------------+                                |
                                                         | dispatch(afterCommit)                         |
                                                         v                                               |
                                           +----------------------------+                                |
                                           |     Queue Worker (Docker)  | -------------------------------+
-                                          |   SendOrderNotificationJob |
+                                          |   SendOrderNotificationJob | --> OrderNotificationMail (log/SMTP)
                                           +----------------------------+
+```
+
+### Entorno de producción (AWS EC2 + Caddy On-Demand TLS)
+
+```text
+Cliente HTTPS (*.techorders.codework-studio.com)
+        │
+        ▼
++-----------------------------------+
+|  Caddy 2 (puertos 80 / 443)       | ── On-Demand TLS (/api/internal/caddy-check)
+|  - Sirve SPA React estático       |
+|  - Proxy /api/* y /storage/*      |
++-----------------+-----------------+
+                  │
+                  ▼
+       [backend] + [queue] ──> [db: PostgreSQL 16]
 ```
 
 ---
@@ -34,8 +53,9 @@ Este documento describe la arquitectura, las decisiones técnicas clave y el ord
 | Atomicidad e inventario | **`DB::transaction()` + `lockForUpdate()`** | Evita pedidos a medias (cabecera sin ítems o stock sin descontar) y previene condiciones de carrera cuando dos peticiones intentan comprar las últimas unidades al mismo tiempo. |
 | Máquina de estados | **PHP Backed Enum `OrderStatus` con método `canTransitionTo()`** | Centraliza las reglas de transición en un único lugar tipado, evitando strings sueltos en controladores y garantizando errores `422` claros ante saltos ilegales. |
 | Separación de lógica | **Capa `OrderService` inyectada por Service Container** | Extrae la lógica transaccional del controlador, facilita pruebas unitarias/funcionales y cumple el principio de responsabilidad única. |
-| Procesamiento en segundo plano | **Laravel Queues con driver `database` en PostgreSQL** | No requiere infraestructura extra (como Redis) para demostrar colas reales: el worker consume directamente de la tabla `jobs` de PostgreSQL y despacha `afterCommit()` para no notificar pedidos revertidos. |
-| Capa 3 — Control de acceso (RBAC) | **Middleware `EnsureUserRole` (`role:owner` / `role:customer`) + verificación de tenant en rutas públicas** | Separa estrictamente las capacidades del dueño de tienda (gestión de catálogo y cambio de estados) de las del cliente final (compra y consulta solo de sus propios pedidos). Impide escalamiento de privilegios y acceso cruzado entre tiendas con `403 Forbidden`. |
+| Procesamiento en segundo plano | **Laravel Queues (`database`) + `OrderNotificationMail` (`Mailable`)** | No requiere infraestructura extra (como Redis) para demostrar colas reales: el worker consume de la tabla `jobs` en PostgreSQL, despacha con `afterCommit()` para no notificar pedidos revertidos y envía un `Mailable` real (driver `log` por defecto o `smtp` vía variables de entorno). |
+| Capa 3 — Control de acceso (RBAC) | **Middleware `EnsureUserRole` (`role:super_admin` / `role:owner` / `role:customer`) + validación de tenant activo (`is_active`)** | Separa estrictamente la consola central de plataforma (Super Admin), el panel administrativo del dueño por tienda y la tienda pública del cliente final. Impide escalamiento de privilegios, acceso cruzado entre tiendas y operaciones en comercios suspendidos (`403 Forbidden`). |
+| Despliegue y TLS multitenant | **AWS EC2 + Docker Compose (`docker-compose.prod.yml`) + Caddy 2 On-Demand TLS + GitHub Actions** | Un solo proxy Caddy sirve el build estático de React, reenvía `/api/*` al backend y emite certificados HTTPS automáticos para cada subdominio validado en `/api/internal/caddy-check`. CI ejecuta pruebas y build antes de desplegar `main`. |
 | Cuentas de cliente por subdominio | **`users.role` + índice único compuesto `(tenant_id, email)` + `orders.customer_id`** | Permite que un mismo correo tenga cuentas independientes en distintas tiendas SaaS y garantiza que un cliente autenticado solo consulte pedidos propios (`customer_id = auth()->id()`), sin exponer datos de terceros en endpoints públicos. |
 | Recarga reproducible en vivo | **Migraciones + `DatabaseSeeder` idempotente** | Permite borrar toda la base y restaurar un estado de demostración completo (2 tiendas, dueños, clientes, productos y pedidos) con `php artisan migrate:fresh --seed`. |
 
@@ -73,6 +93,7 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 | Método | Endpoint | Protección | Descripción |
 |---|---|---|---|
 | `GET` | `/api/health` | Pública | Estado del servicio y conexión a BD |
+| `GET` | `/api/internal/caddy-check` | Interna (Caddy) | Valida si un dominio/subdominio corresponde a una tienda existente para emitir certificado TLS |
 | `POST` | `/api/login` | Pública | Autentica `super_admin` (central) y `owner` (central o `/admin` de su subdominio) |
 | `GET` | `/api/session` | `auth:sanctum` | Retorna sesión activa (`super_admin` o `owner`) |
 | `POST` | `/api/logout` | `auth:sanctum` | Revoca el token actual |
@@ -121,5 +142,14 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
    - Verificar ejecución en el contenedor `queue` y actualización de `notified_at`.
 6. **Fase 6 — Frontend React, Pruebas y Verificación en vivo**
    - Construir las vistas SPA conectadas a `/api/*` con manejo de token Bearer.
-   - Escribir y ejecutar la suite de Feature Tests (`php artisan test`).
+   - Escribir y ejecutar la suite de pruebas automatizadas (`php artisan test`).
    - Probar reinicio completo desde cero (`docker compose down -v` / `migrate:fresh --seed`).
+7. **Fases 7 y 8 — Tienda Pública por Subdominio, Cuentas de Cliente y RBAC**
+   - Implementar `ResolvePublicTenant`, pago simulado, registro/login de clientes aislado por `(tenant_id, email)` y middleware `EnsureUserRole`.
+8. **Fases 9, 10 y 11 — Imágenes, Dashboard Ejecutivo, Clientes y Logos de Tienda**
+   - Gestión de imágenes y logos en almacenamiento público (`Storage::disk('public')`), edición de productos, directorio de clientes y métricas por tienda.
+9. **Fase 12 — Plataforma de 3 Roles (Super Admin / Dueño / Cliente)**
+   - Cerrar registro público de tiendas, implementar `PlatformTenantController`, `tenants.is_active` (suspensión/reactivación) y `SuperAdminPage` con interfaz comercial limpia.
+10. **Fase 13 — Producción AWS EC2, Caddy HTTPS, CI/CD y Correo Asíncrono**
+    - Refactorizar frontend en `pages/` y `components/`, configurar `docker-compose.prod.yml` + `Caddyfile` (On-Demand TLS) + GitHub Actions (`ci.yml`, `deploy.yml`).
+    - Agregar `OrderNotificationMail` (`Mailable`), pruebas unitarias en `tests/Unit/` (`OrderStatusTest`, `OrderServiceTest`), idioma `es` en producción e idempotencia del Super Admin en `DatabaseSeeder`.

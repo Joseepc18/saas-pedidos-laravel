@@ -13,14 +13,17 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::firstOrCreate(
-            ['role' => 'super_admin', 'email' => 'superadmin@techorders.test'],
-            [
+        // Solo crea el super admin de demostración si la plataforma aún no tiene ninguno,
+        // para no recrear credenciales por defecto en un entorno que ya las personalizó.
+        if (! User::where('role', 'super_admin')->exists()) {
+            User::create([
                 'tenant_id' => null,
+                'role' => 'super_admin',
                 'name' => 'Administrador TechOrders',
+                'email' => 'superadmin@techorders.test',
                 'password' => Hash::make('password'),
-            ],
-        );
+            ]);
+        }
 
         $this->seedTenant(
             slug: 'tienda-norte',

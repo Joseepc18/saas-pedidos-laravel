@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Jobs\SendOrderNotificationJob;
+use App\Mail\OrderNotificationMail;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -11,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -264,12 +266,15 @@ class OrderWorkflowTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_notification_job_updates_notified_at(): void
+    public function test_notification_job_sends_mailable_and_updates_notified_at(): void
     {
+        Mail::fake();
+
         $order = Order::create([
             'tenant_id' => $this->norte->id,
             'user_id' => $this->adminNorte->id,
             'customer_name' => 'Elena Vargas',
+            'customer_email' => 'elena@cliente.test',
             'status' => OrderStatus::Pendiente,
             'total' => 1150.00,
         ]);
@@ -279,5 +284,35 @@ class OrderWorkflowTest extends TestCase
         (new SendOrderNotificationJob($order->id, 'order.created'))->handle();
 
         $this->assertNotNull($order->fresh()->notified_at);
+
+        Mail::assertSent(OrderNotificationMail::class, function (OrderNotificationMail $mail) use ($order): bool {
+            return $mail->hasTo('elena@cliente.test')
+                && $mail->order->id === $order->id
+                && $mail->event === 'order.created';
+        });
+    }
+
+    public function test_notification_job_falls_back_to_store_owner_email_when_customer_email_is_missing(): void
+    {
+        Mail::fake();
+
+        $order = Order::create([
+            'tenant_id' => $this->norte->id,
+            'user_id' => $this->adminNorte->id,
+            'customer_name' => 'Cliente Mostrador',
+            'customer_email' => null,
+            'status' => OrderStatus::Pagado,
+            'total' => 35.00,
+        ]);
+
+        (new SendOrderNotificationJob($order->id, 'order.paid'))->handle();
+
+        $this->assertNotNull($order->fresh()->notified_at);
+
+        Mail::assertSent(OrderNotificationMail::class, function (OrderNotificationMail $mail) use ($order): bool {
+            return $mail->hasTo('admin@tiendanorte.test')
+                && $mail->order->id === $order->id
+                && $mail->event === 'order.paid';
+        });
     }
 }

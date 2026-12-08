@@ -54,6 +54,24 @@ class PlatformTenantController extends Controller
             );
         })->values();
 
+        $recentOrders = Order::withoutGlobalScope('tenant')
+            ->with('tenant:id,name,slug')
+            ->latest()
+            ->limit(8)
+            ->get()
+            ->map(static fn (Order $order): array => [
+                'id' => $order->id,
+                'tenant_id' => $order->tenant_id,
+                'tenant_name' => $order->tenant?->name,
+                'tenant_slug' => $order->tenant?->slug,
+                'customer_name' => $order->customer_name,
+                'status' => $order->status->value,
+                'payment_method' => $order->payment_method,
+                'total' => round((float) $order->total, 2),
+                'created_at' => $order->created_at?->toIso8601String(),
+            ])
+            ->values();
+
         return response()->json([
             'summary' => [
                 'total_tenants' => $rows->count(),
@@ -65,6 +83,7 @@ class PlatformTenantController extends Controller
                 'total_revenue' => round((float) $rows->sum('revenue'), 2),
             ],
             'data' => $rows,
+            'recent_orders' => $recentOrders,
         ]);
     }
 

@@ -51,7 +51,7 @@ export default function CreateTenantModal({ onCreate, onClose }) {
         formData.append('logo_url', logoUrlInput.trim())
       }
 
-      await onCreate(formData)
+      await onCreate(formData, form.password)
       onClose()
     } catch (err) {
       setError(err.message || 'No se pudo registrar la tienda.')

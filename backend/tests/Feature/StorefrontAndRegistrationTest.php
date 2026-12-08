@@ -629,13 +629,14 @@ class StorefrontAndRegistrationTest extends TestCase
         ]);
         $ownerToken = $owner->createToken('owner')->plainTextToken;
 
-        // Super Admin lista todas las tiendas y sus métricas
+        // Super Admin lista todas las tiendas, métricas y actividad global reciente
         $this->withToken($adminToken)
             ->getJson('/api/admin/tenants')
             ->assertOk()
             ->assertJsonPath('summary.total_tenants', 1)
             ->assertJsonPath('summary.active_tenants', 1)
-            ->assertJsonPath('data.0.slug', 'tienda-norte');
+            ->assertJsonPath('data.0.slug', 'tienda-norte')
+            ->assertJsonStructure(['summary', 'data', 'recent_orders']);
 
         // Super Admin suspende la tienda
         $this->withToken($adminToken)

@@ -2,7 +2,7 @@ export default function Toast({ toast }) {
   if (!toast) return null
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:bottom-5 sm:left-auto sm:right-5 z-50 sm:max-w-md">
+    <div className="fixed bottom-20 left-4 right-4 lg:bottom-5 sm:left-auto sm:right-5 z-50 sm:max-w-md">
       <div
         className={`flex items-center gap-2.5 px-4 py-3 rounded-[8px] border shadow-lg text-sm font-medium ${
           toast.type === 'error'

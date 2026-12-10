@@ -5,7 +5,6 @@ export default function StorefrontHeader({
   tab,
   productsCount,
   ordersCount,
-  cartCount,
   customer,
   onSelectShop,
   onSelectOrders,
@@ -49,45 +48,13 @@ export default function StorefrontHeader({
           </div>
         </button>
 
-        {/* Mobile Actions (< sm): compact single row */}
-        <div className="flex sm:hidden items-center gap-1.5 shrink-0">
-          {tab === 'shop' && cartCount > 0 && (
-            <a
-              href="#storefront-cart"
-              aria-label={`Ver carrito (${cartCount} unidades)`}
-              className="relative inline-flex items-center justify-center w-8 h-8 rounded-[6px] bg-white/10 hover:bg-white/15 text-white border border-white/15"
-            >
-              <span className="material-symbols-outlined text-[17px]">
-                shopping_cart
-              </span>
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1D4ED8] text-white font-mono text-[10px] font-bold flex items-center justify-center">
-                {cartCount}
-              </span>
-            </a>
-          )}
-
+        {/* Mobile / Tablet Status (< lg): clean header since nav lives in BottomNav */}
+        <div className="flex lg:hidden items-center gap-2 shrink-0">
           {customer ? (
-            <>
-              <button
-                type="button"
-                onClick={tab === 'shop' ? onSelectOrders : onSelectShop}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[6px] bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[15px]">
-                  {tab === 'shop' ? 'receipt_long' : 'storefront'}
-                </span>
-                <span>{tab === 'shop' ? `Pedidos (${ordersCount})` : 'Catálogo'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={onLogout}
-                aria-label="Cerrar sesión"
-                title="Cerrar sesión"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-zinc-200 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px]">logout</span>
-              </button>
-            </>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs text-zinc-200 max-w-[150px]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+              <span className="truncate">{customer.name}</span>
+            </span>
           ) : (
             <button
               type="button"
@@ -100,8 +67,8 @@ export default function StorefrontHeader({
           )}
         </div>
 
-        {/* Tablet & Desktop Actions (>= sm) */}
-        <div className="hidden sm:flex items-center gap-3 shrink-0">
+        {/* Desktop Actions (>= lg) */}
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           <div className="flex p-1 rounded-[6px] bg-white/5 border border-white/10">
             <button
               type="button"
@@ -129,7 +96,7 @@ export default function StorefrontHeader({
 
           {customer ? (
             <div className="flex items-center gap-2.5 pl-2.5 border-l border-white/10">
-              <div className="text-right hidden md:block">
+              <div className="text-right">
                 <p className="text-xs font-semibold text-white leading-tight">
                   {customer.name}
                 </p>

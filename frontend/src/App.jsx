@@ -251,7 +251,7 @@ function AdminApp({ expectedSlug }) {
   return (
     <>
       <AppShell
-        renderSidebar={({ closeMobileMenu }) => (
+        sidebar={
           <Sidebar
             brandIcon="terminal"
             brandBadge="SaaS"
@@ -259,10 +259,7 @@ function AdminApp({ expectedSlug }) {
             contextCard={
               <TenantContextCard
                 tenant={session.tenant}
-                onEditTenant={() => {
-                  closeMobileMenu()
-                  setShowTenantModal(true)
-                }}
+                onEditTenant={() => setShowTenantModal(true)}
               />
             }
             navItems={ownerNavItems}
@@ -273,8 +270,98 @@ function AdminApp({ expectedSlug }) {
             }}
             user={session.user}
             onLogout={handleLogout}
-            onCloseMobile={closeMobileMenu}
           />
+        }
+        getBottomNavItems={({ mobileSheetOpen, closeMobileSheet, toggleMobileSheet }) => [
+          {
+            id: 'dashboard',
+            label: 'Inicio',
+            icon: 'space_dashboard',
+            active: !mobileSheetOpen && activeTab === 'dashboard',
+            onClick: () => {
+              closeMobileSheet()
+              setActiveTab('dashboard')
+              setSearchQuery('')
+            },
+          },
+          {
+            id: 'orders',
+            label: 'Pedidos',
+            icon: 'receipt_long',
+            badge: orders.length,
+            active: !mobileSheetOpen && activeTab === 'orders',
+            onClick: () => {
+              closeMobileSheet()
+              setActiveTab('orders')
+              setSearchQuery('')
+            },
+          },
+          {
+            id: 'catalog',
+            label: 'Catálogo',
+            icon: 'inventory_2',
+            active: !mobileSheetOpen && activeTab === 'catalog',
+            onClick: () => {
+              closeMobileSheet()
+              setActiveTab('catalog')
+              setSearchQuery('')
+            },
+          },
+          {
+            id: 'customers',
+            label: 'Clientes',
+            icon: 'group',
+            active: !mobileSheetOpen && activeTab === 'customers',
+            onClick: () => {
+              closeMobileSheet()
+              setActiveTab('customers')
+              setSearchQuery('')
+            },
+          },
+          {
+            id: 'store-sheet',
+            label: 'Tienda',
+            icon: 'storefront',
+            active: mobileSheetOpen,
+            onClick: toggleMobileSheet,
+          },
+        ]}
+        renderMobileSheet={({ closeMobileSheet }) => (
+          <>
+            <TenantContextCard
+              tenant={session.tenant}
+              onEditTenant={() => {
+                closeMobileSheet()
+                setShowTenantModal(true)
+              }}
+            />
+            <div className="pt-3 border-t border-white/10 space-y-3">
+              <div className="flex items-center gap-3 px-1">
+                <span className="material-symbols-outlined text-[26px] text-zinc-400 shrink-0">
+                  account_circle
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white truncate">
+                    {session.user?.name}
+                  </p>
+                  <p className="font-mono text-[11px] text-zinc-400 truncate">
+                    {session.user?.email}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileSheet()
+                  handleLogout()
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-[6px] bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">logout</span>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </>
         )}
         headerLeading={
           <>

@@ -9,7 +9,7 @@ export default function TenantContextCard({ tenant, onEditTenant }) {
             <img
               src={tenant.logo_url}
               alt={tenant.name}
-              className="w-8 h-8 rounded-[6px] object-cover border border-white/15 bg-white/5 shrink-0"
+              className="w-8 h-8 rounded-[6px] object-contain bg-white p-0.5 border border-white/15 shrink-0"
             />
           ) : (
             <div className="w-8 h-8 rounded-[6px] bg-[#1D4ED8]/25 border border-[#1D4ED8]/40 flex items-center justify-center text-blue-300 shrink-0">

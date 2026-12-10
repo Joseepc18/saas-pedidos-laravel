@@ -282,7 +282,7 @@ function AdminApp({ expectedSlug }) {
               <img
                 src={session.tenant.logo_url}
                 alt={session.tenant.name}
-                className="w-7 h-7 rounded-[6px] object-cover border border-[#E4E4DF] bg-[#F7F7F4] shrink-0"
+                className="w-7 h-7 rounded-[6px] object-contain bg-white p-0.5 border border-[#E4E4DF] shrink-0"
               />
             )}
             <span className="text-base sm:text-lg font-display font-bold text-[#111318] tracking-tight truncate">

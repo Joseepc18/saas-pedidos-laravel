@@ -155,7 +155,7 @@ export default function TenantBrandingModal({ tenant, onSave, onClose }) {
                     <img
                       src={previewSrc}
                       alt="Vista previa logo"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain p-0.5"
                     />
                   ) : (
                     <span className="material-symbols-outlined text-[22px] text-zinc-400">

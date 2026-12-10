@@ -220,7 +220,7 @@ export default function CreateTenantModal({ onCreate, onClose }) {
                   <img
                     src={logoMode === 'file' ? logoPreview : logoUrlInput.trim()}
                     alt="Vista previa logo"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain bg-white p-0.5"
                   />
                 ) : (
                   <span className="material-symbols-outlined text-[20px] text-zinc-400">

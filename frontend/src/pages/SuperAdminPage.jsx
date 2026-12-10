@@ -343,7 +343,7 @@ export default function SuperAdminPage({ user, onLogout }) {
                                     <img
                                       src={tenant.logo_url}
                                       alt={tenant.name}
-                                      className="w-10 h-10 rounded-[7px] object-cover border border-[#E4E4DF] bg-[#F7F7F4] shrink-0 mt-0.5"
+                                      className="w-10 h-10 rounded-[7px] object-contain bg-white p-0.5 border border-[#E4E4DF] shrink-0 mt-0.5"
                                     />
                                   ) : (
                                     <div className="w-10 h-10 rounded-[7px] border border-[#E4E4DF] bg-[#F7F7F4] flex items-center justify-center text-[#5C606A] shrink-0 mt-0.5">

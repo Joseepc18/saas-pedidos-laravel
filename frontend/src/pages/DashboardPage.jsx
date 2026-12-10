@@ -36,7 +36,7 @@ export default function DashboardPage({
             Resumen de ventas, inventario y actividad reciente de tu tienda
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onNavigate('catalog')}
@@ -111,7 +111,7 @@ export default function DashboardPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* State machine distribution */}
         <section className="bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4DF] pb-3">
             <div>
               <h2 className="font-display font-bold text-base text-[#111318]">
                 Estado de Pedidos
@@ -151,7 +151,7 @@ export default function DashboardPage({
 
         {/* Low stock alerts */}
         <section className="bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4DF] pb-3">
             <div>
               <h2 className="font-display font-bold text-base text-[#111318]">
                 Alertas de Stock Bajo
@@ -211,7 +211,7 @@ export default function DashboardPage({
 
       {/* Recent orders & queue status */}
       <section className="bg-white border border-[#E4E4DF] rounded-[8px] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E4E4DF] flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-4 border-b border-[#E4E4DF] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display font-bold text-base text-[#111318]">
               Últimos Pedidos

@@ -54,6 +54,7 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - **RNF-04 — Seguridad perimetral con Middlewares:** Todas las rutas protegidas pasan por el middleware de autenticación (`auth:sanctum`) y el middleware de contexto multitenant (`ResolveTenant`), devolviendo `401` ante tokens ausentes o inválidos.
 - **RNF-05 — Portabilidad y reproducibilidad:** Todo el ecosistema corre en Docker Compose sin requerir PHP, Composer, Node ni PostgreSQL instalados en el host.
 - **RNF-06 — Pruebas automatizadas:** Suite de pruebas unitarias (`tests/Unit/`) y de integración (`tests/Feature/`) cubriendo `OrderStatus`, `OrderService`, autenticación, RBAC de 3 roles, aislamiento multitenant, rollback por stock insuficiente, envío de `Mailable`, despacho de Jobs e idempotencia del seeder.
+- **RNF-07 — Diseño responsivo y layout modular:** Toda la interfaz SPA (Login, Tienda Pública, Panel del Dueño y Consola Super Admin) se adapta a móvil, tablet y escritorio sin desbordamiento horizontal, mediante un layout compartido reutilizable (`AppShell` con drawer móvil y header adaptable + `Sidebar` genérico), tablas con desplazamiento horizontal seguro y modales con scroll interno.
 
 ---
 
@@ -160,3 +161,8 @@ Construir un sistema web desacoplado compuesto por una **API RESTful en Laravel 
 - [x] Pipeline CI/CD en GitHub Actions (`.github/workflows/ci.yml` y `.github/workflows/deploy.yml`) ejecutando PHPUnit y build React antes del despliegue en AWS EC2
 - [x] Envío real de correo mediante `App\Mail\OrderNotificationMail` desde `SendOrderNotificationJob` (driver `log` por defecto, SMTP configurable por entorno) verificado con `Mail::fake()`
 - [x] Pruebas unitarias en `backend/tests/Unit/` (`OrderStatusTest` y `OrderServiceTest`) e idempotencia verificada del Super Admin en `DatabaseSeederTest`
+
+### Fase 14 — Diseño Responsivo y Layout Compartido
+- [x] Layout responsivo reutilizable `AppShell` (`frontend/src/components/layout/AppShell.jsx`) con menú lateral tipo *drawer* en móvil/tablet (`< lg`), cierre por botón/backdrop/Escape y barra de búsqueda adaptable
+- [x] Navegación lateral unificada en `Sidebar` (`frontend/src/components/layout/Sidebar.jsx`) compartida entre el Panel del Dueño (`TenantContextCard`) y la Consola Super Admin sin duplicación de estructura
+- [x] Adaptación móvil y tablet en Tienda Pública (`StorefrontPage`, acceso flotante al carrito en `< lg`, `CartPanel`, `MyOrdersList`), `LoginPage`, vistas administrativas, `Toast` y todos los modales (`max-h-[92vh]` con scroll interno)

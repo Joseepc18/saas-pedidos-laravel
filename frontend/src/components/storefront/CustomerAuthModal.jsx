@@ -32,7 +32,7 @@ export default function CustomerAuthModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-5 shadow-xl">
+      <div className="w-full max-w-md bg-white border border-[#E4E4DF] rounded-[8px] p-5 sm:p-6 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
           <div>
             <h3 className="font-display font-bold text-lg text-[#111318]">

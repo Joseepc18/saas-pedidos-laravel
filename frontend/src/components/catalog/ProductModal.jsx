@@ -72,7 +72,7 @@ export default function ProductModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-5 shadow-xl">
+      <div className="w-full max-w-md bg-white border border-[#E4E4DF] rounded-[8px] p-5 sm:p-6 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
           <h3 className="font-display font-bold text-lg text-[#111318]">
             {editingProduct ? 'Editar Producto' : 'Nuevo Producto'}
@@ -125,7 +125,7 @@ export default function ProductModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-[#5C606A] mb-1">
                 Precio (USD)
@@ -161,7 +161,7 @@ export default function ProductModal({
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-xs font-medium text-[#5C606A]">
                 Imagen del producto (opcional)
               </label>

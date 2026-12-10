@@ -58,6 +58,7 @@ Cliente HTTPS (*.techorders.codework-studio.com)
 | Despliegue y TLS multitenant | **AWS EC2 + Docker Compose (`docker-compose.prod.yml`) + Caddy 2 On-Demand TLS + GitHub Actions** | Un solo proxy Caddy sirve el build estático de React, reenvía `/api/*` al backend y emite certificados HTTPS automáticos para cada subdominio validado en `/api/internal/caddy-check`. CI ejecuta pruebas y build antes de desplegar `main`. |
 | Cuentas de cliente por subdominio | **`users.role` + índice único compuesto `(tenant_id, email)` + `orders.customer_id`** | Permite que un mismo correo tenga cuentas independientes en distintas tiendas SaaS y garantiza que un cliente autenticado solo consulte pedidos propios (`customer_id = auth()->id()`), sin exponer datos de terceros en endpoints públicos. |
 | Recarga reproducible en vivo | **Migraciones + `DatabaseSeeder` idempotente** | Permite borrar toda la base y restaurar un estado de demostración completo (2 tiendas, dueños, clientes, productos y pedidos) con `php artisan migrate:fresh --seed`. |
+| Layout responsivo compartido | **`AppShell` + `Sidebar` reutilizable (`components/layout/`)** | Centraliza el menú lateral *drawer* para móvil/tablet, header adaptable y búsqueda en un único contenedor usado tanto por el Panel del Dueño como por la Consola Super Admin, evitando código duplicado y facilitando el mantenimiento. |
 
 ---
 
@@ -153,3 +154,6 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 10. **Fase 13 — Producción AWS EC2, Caddy HTTPS, CI/CD y Correo Asíncrono**
     - Refactorizar frontend en `pages/` y `components/`, configurar `docker-compose.prod.yml` + `Caddyfile` (On-Demand TLS) + GitHub Actions (`ci.yml`, `deploy.yml`).
     - Agregar `OrderNotificationMail` (`Mailable`), pruebas unitarias en `tests/Unit/` (`OrderStatusTest`, `OrderServiceTest`), idioma `es` en producción e idempotencia del Super Admin en `DatabaseSeeder`.
+11. **Fase 14 — Diseño Responsivo y Layout Modular**
+    - Extraer `AppShell` y unificar `Sidebar` en `frontend/src/components/layout/` con drawer deslizable para móvil/tablet, búsqueda adaptable y `TenantContextCard` en `components/tenant/`.
+    - Pulir la adaptación multi-dispositivo en `StorefrontPage` (acceso rápido móvil al carrito), `MyOrdersList`, `LoginPage`, vistas administrativas, `Toast` y modales.

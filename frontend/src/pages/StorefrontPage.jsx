@@ -238,25 +238,27 @@ export default function StorefrontPage({ slug }) {
     <div className="min-h-screen bg-[#F7F7F4] text-[#111318] flex flex-col">
       {/* Top Storefront Navbar (pure customer view — zero admin links) */}
       <header className="sticky top-0 z-20 bg-[#111318] text-white border-b border-[#232730]">
-        <div className="max-w-[1380px] mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {store.tenant.logo_url ? (
               <img
                 src={store.tenant.logo_url}
                 alt={store.tenant.name}
-                className="w-9 h-9 rounded-[7px] object-cover border border-white/15 bg-white/10 shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-[7px] object-cover border border-white/15 bg-white/10 shrink-0"
               />
             ) : (
-              <div className="w-9 h-9 rounded-[7px] bg-[#1D4ED8] flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[19px]">storefront</span>
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-[7px] bg-[#1D4ED8] flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[18px] sm:text-[19px]">
+                  storefront
+                </span>
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display font-bold text-base tracking-tight">
+                <span className="font-display font-bold text-sm sm:text-base tracking-tight truncate">
                   {store.tenant.name}
                 </span>
-                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white/10 text-blue-300">
+                <span className="hidden md:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-white/10 text-blue-300 shrink-0">
                   {getTenantHostLabel(store.tenant.slug)}
                 </span>
               </div>
@@ -264,12 +266,12 @@ export default function StorefrontPage({ slug }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end">
             <div className="flex p-1 rounded-[6px] bg-white/5 border border-white/10">
               <button
                 type="button"
                 onClick={() => setTab('shop')}
-                className={`px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                   tab === 'shop'
                     ? 'bg-[#1D4ED8] text-white'
                     : 'text-zinc-300 hover:text-white'
@@ -287,7 +289,7 @@ export default function StorefrontPage({ slug }) {
                   setTab('orders')
                   loadMyOrders()
                 }}
-                className={`px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-[4px] text-xs font-medium transition-colors cursor-pointer ${
                   tab === 'orders'
                     ? 'bg-[#1D4ED8] text-white'
                     : 'text-zinc-300 hover:text-white'
@@ -298,7 +300,7 @@ export default function StorefrontPage({ slug }) {
             </div>
 
             {customer ? (
-              <div className="flex items-center gap-2.5 pl-2 border-l border-white/10">
+              <div className="flex items-center gap-2 sm:gap-2.5 sm:pl-2 sm:border-l sm:border-white/10">
                 <div className="text-right hidden sm:block">
                   <p className="text-xs font-semibold text-white leading-tight">
                     {customer.name}
@@ -317,18 +319,18 @@ export default function StorefrontPage({ slug }) {
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 pl-2 border-l border-white/10">
+              <div className="flex items-center gap-1.5 sm:gap-2 sm:pl-2 sm:border-l sm:border-white/10">
                 <button
                   type="button"
                   onClick={() => setAuthModalMode('login')}
-                  className="px-3 py-1.5 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 cursor-pointer"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-[6px] border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-200 cursor-pointer"
                 >
                   Iniciar sesión
                 </button>
                 <button
                   type="button"
                   onClick={() => setAuthModalMode('register')}
-                  className="px-3 py-1.5 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-xs font-semibold text-white cursor-pointer"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-xs font-semibold text-white cursor-pointer"
                 >
                   Crear cuenta
                 </button>
@@ -338,7 +340,7 @@ export default function StorefrontPage({ slug }) {
         </div>
       </header>
 
-      <main className="max-w-[1380px] w-full mx-auto px-6 py-7 flex-1">
+      <main className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 flex-1">
         {tab === 'shop' ? (
           <div className="grid grid-cols-1 lg:grid-cols-[62fr_38fr] gap-6 items-start">
             {/* Catalog Grid */}
@@ -473,6 +475,27 @@ export default function StorefrontPage({ slug }) {
           />
         )}
       </main>
+
+      {tab === 'shop' && cart.length > 0 && (
+        <div className="lg:hidden fixed bottom-4 left-4 right-4 z-30">
+          <a
+            href="#storefront-cart"
+            className="w-full flex items-center justify-between px-4 py-3 rounded-[8px] bg-[#111318] text-white shadow-xl border border-[#232730] text-xs font-semibold"
+          >
+            <span className="inline-flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-blue-400">
+                shopping_cart
+              </span>
+              <span>
+                Ver carrito ({cart.reduce((sum, item) => sum + item.quantity, 0)} uds)
+              </span>
+            </span>
+            <span className="font-mono text-sm font-bold tabular-nums">
+              {formatCurrency(cartTotal)}
+            </span>
+          </a>
+        </div>
+      )}
 
       {authModalMode && (
         <CustomerAuthModal

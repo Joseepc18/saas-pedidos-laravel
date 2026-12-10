@@ -62,7 +62,7 @@ export default function CreateTenantModal({ onCreate, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-lg bg-white border border-[#E4E4DF] rounded-[8px] p-5 sm:p-6 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-3">
           <div>
             <h3 className="font-display font-bold text-lg text-[#111318]">
@@ -113,7 +113,7 @@ export default function CreateTenantModal({ onCreate, onClose }) {
             <label className="block text-xs font-medium text-[#5C606A] mb-1">
               Subdominio de la tienda
             </label>
-            <div className="flex items-center border border-[#E4E4DF] rounded-[6px] overflow-hidden focus-within:border-[#1D4ED8]">
+            <div className="flex flex-col sm:flex-row sm:items-center border border-[#E4E4DF] rounded-[6px] overflow-hidden focus-within:border-[#1D4ED8]">
               <input
                 type="text"
                 required
@@ -123,9 +123,9 @@ export default function CreateTenantModal({ onCreate, onClose }) {
                   setForm((f) => ({ ...f, slug: slugify(e.target.value) }))
                 }}
                 placeholder="compustore"
-                className="w-full px-3 py-2 text-sm font-mono bg-white text-[#111318] focus:outline-none"
+                className="w-full min-w-0 px-3 py-2 text-sm font-mono bg-white text-[#111318] focus:outline-none"
               />
-              <span className="px-2.5 py-2 text-xs font-mono bg-[#F7F7F4] text-zinc-500 border-l border-[#E4E4DF] shrink-0">
+              <span className="px-2.5 py-1.5 sm:py-2 text-xs font-mono bg-[#F7F7F4] text-zinc-500 border-t sm:border-t-0 sm:border-l border-[#E4E4DF] shrink-0 truncate">
                 .{getBaseDomainWithPort()}
               </span>
             </div>
@@ -183,7 +183,7 @@ export default function CreateTenantModal({ onCreate, onClose }) {
           </div>
 
           <div className="space-y-2 pt-2 border-t border-[#E4E4DF]">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-xs font-medium text-[#5C606A]">
                 Logo de la tienda (opcional)
               </label>

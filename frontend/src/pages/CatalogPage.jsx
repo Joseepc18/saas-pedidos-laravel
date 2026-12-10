@@ -65,7 +65,7 @@ export default function CatalogPage({
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#111318] hover:bg-[#1f232c] text-white text-sm font-medium rounded-[8px] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center self-start sm:self-auto gap-2 px-4 py-2.5 bg-[#111318] hover:bg-[#1f232c] text-white text-sm font-medium rounded-[8px] transition-colors cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
           <span>Nuevo Producto</span>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
-import Toast from '../components/layout/Toast'
+import AppShell from '../components/layout/AppShell'
+import Sidebar from '../components/layout/Sidebar'
 import CreateTenantModal from '../components/superadmin/CreateTenantModal'
 import PlatformOverviewSection from '../components/superadmin/PlatformOverviewSection'
 import TenantAccessModal from '../components/superadmin/TenantAccessModal'
@@ -124,163 +125,74 @@ export default function SuperAdminPage({ user, onLogout }) {
     }
   }
 
+  const adminNavItems = [
+    { id: 'overview', label: 'Resumen', icon: 'dashboard', count: null },
+    { id: 'stores', label: 'Tiendas', icon: 'storefront', count: summary.total_tenants },
+  ]
+
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#111318]">
-      {/* Platform Admin Sidebar */}
-      <aside className="fixed left-0 top-0 h-screen w-60 bg-[#111318] border-r border-[#232730] z-30">
-        <div className="flex flex-col justify-between h-full px-4 py-5">
-          <div className="space-y-6">
-            <div className="flex items-center justify-between px-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-[6px] bg-[#1D4ED8] flex items-center justify-center text-white">
-                  <span className="material-symbols-outlined text-[17px]">hub</span>
+    <>
+      <AppShell
+        renderSidebar={({ closeMobileMenu }) => (
+          <Sidebar
+            brandIcon="hub"
+            brandBadge="Admin"
+            brandBadgeClassName="bg-blue-500/20 text-blue-300 border border-blue-400/30"
+            sectionLabel="Plataforma"
+            contextCard={
+              <div className="p-3 rounded-[8px] bg-white/[0.04] border border-white/10 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                  <span className="text-xs font-semibold text-white">
+                    Consola Central
+                  </span>
                 </div>
-                <span className="text-lg font-display font-bold text-white tracking-tight">
-                  TechOrders
-                </span>
-              </div>
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                Admin
-              </span>
-            </div>
-
-            <div className="p-3 rounded-[8px] bg-white/[0.04] border border-white/10 space-y-1">
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                <span className="text-xs font-semibold text-white">
-                  Consola Central
-                </span>
-              </div>
-              <p className="font-mono text-[10px] text-zinc-400 truncate">
-                {getBaseDomain()}
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="px-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                Plataforma
-              </p>
-              <nav className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveView('overview')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors cursor-pointer ${
-                    activeView === 'overview'
-                      ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
-                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.04] border-l-2 border-transparent'
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <span
-                      className={`material-symbols-outlined text-[19px] ${
-                        activeView === 'overview' ? 'text-blue-400' : 'text-zinc-500'
-                      }`}
-                    >
-                      dashboard
-                    </span>
-                    <span>Resumen</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveView('stores')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-r-lg text-sm transition-colors cursor-pointer ${
-                    activeView === 'stores'
-                      ? 'text-white font-semibold border-l-2 border-[#1D4ED8] bg-white/[0.07]'
-                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.04] border-l-2 border-transparent'
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <span
-                      className={`material-symbols-outlined text-[19px] ${
-                        activeView === 'stores' ? 'text-blue-400' : 'text-zinc-500'
-                      }`}
-                    >
-                      storefront
-                    </span>
-                    <span>Tiendas</span>
-                  </span>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-full bg-[#1D4ED8] text-white">
-                    {summary.total_tenants}
-                  </span>
-                </button>
-              </nav>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-white/10 space-y-3">
-            <div className="flex items-center gap-3 px-2">
-              <span className="material-symbols-outlined text-[26px] text-zinc-400">
-                admin_panel_settings
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate">
-                  {user?.name}
-                </p>
-                <p className="font-mono text-[11px] text-zinc-400 truncate">
-                  {user?.email}
+                <p className="font-mono text-[10px] text-zinc-400 truncate">
+                  {getBaseDomain()}
                 </p>
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-[6px] text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">logout</span>
-              <span>Cerrar sesión</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <div className="ml-60 min-h-screen flex flex-col">
-        <header className="sticky top-0 w-full bg-white/95 backdrop-blur-sm border-b border-[#E4E4DF] z-20">
-          <div className="flex justify-between items-center w-full px-6 py-3 gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-lg font-display font-bold text-[#111318] tracking-tight">
-                Administración de Plataforma
-              </span>
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A]">
-                {summary.active_tenants} activas · {summary.suspended_tenants} suspendidas
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="relative w-64">
-                <span className="material-symbols-outlined text-[18px] text-[#5C606A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value)
-                    if (e.target.value.trim() && activeView !== 'stores') {
-                      setActiveView('stores')
-                    }
-                  }}
-                  placeholder="Buscar tienda, subdominio o dueño..."
-                  className="w-full pl-9 pr-3 py-1.5 text-sm bg-[#F7F7F4] border border-[#E4E4DF] rounded-[6px] text-[#111318] placeholder:text-[#5C606A] focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
-              >
-                <span className="material-symbols-outlined text-[16px]">add</span>
-                <span>Nueva Tienda</span>
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <Toast toast={toast} />
-
-        <main className="p-6 lg:p-8 max-w-[1520px] w-full mx-auto flex-1 space-y-6">
+            }
+            navItems={adminNavItems}
+            activeTab={activeView}
+            onSelectTab={setActiveView}
+            user={user}
+            userIcon="admin_panel_settings"
+            onLogout={onLogout}
+            onCloseMobile={closeMobileMenu}
+          />
+        )}
+        headerLeading={
+          <>
+            <span className="text-base sm:text-lg font-display font-bold text-[#111318] tracking-tight truncate">
+              Administración de Plataforma
+            </span>
+            <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-[#F7F7F4] border border-[#E4E4DF] text-[#5C606A] shrink-0">
+              {summary.active_tenants} activas · {summary.suspended_tenants} suspendidas
+            </span>
+          </>
+        }
+        headerActions={
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            <span className="hidden sm:inline">Nueva Tienda</span>
+            <span className="sm:hidden">Nueva</span>
+          </button>
+        }
+        searchValue={searchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value)
+          if (value.trim() && activeView !== 'stores') {
+            setActiveView('stores')
+          }
+        }}
+        searchPlaceholder="Buscar tienda, subdominio o dueño..."
+        toast={toast}
+        mainClassName="space-y-6"
+      >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h1 className="text-2xl font-display font-bold tracking-tight text-[#111318]">
@@ -372,7 +284,7 @@ export default function SuperAdminPage({ user, onLogout }) {
             <>
               {/* Filters */}
               <section className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {[
                     { id: 'all', label: `Todas (${summary.total_tenants})` },
                     { id: 'active', label: `Activas (${summary.active_tenants})` },
@@ -570,8 +482,7 @@ export default function SuperAdminPage({ user, onLogout }) {
               </section>
             </>
           )}
-        </main>
-      </div>
+      </AppShell>
 
       {showCreateModal && (
         <CreateTenantModal
@@ -596,6 +507,6 @@ export default function SuperAdminPage({ user, onLogout }) {
           onClose={() => setAccessModalState(null)}
         />
       )}
-    </div>
+    </>
   )
 }

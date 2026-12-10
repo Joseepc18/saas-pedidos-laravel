@@ -58,7 +58,7 @@ Cliente HTTPS (*.techorders.codework-studio.com)
 | Despliegue y TLS multitenant | **AWS EC2 + Docker Compose (`docker-compose.prod.yml`) + Caddy 2 On-Demand TLS + GitHub Actions** | Un solo proxy Caddy sirve el build estático de React, reenvía `/api/*` al backend y emite certificados HTTPS automáticos para cada subdominio validado en `/api/internal/caddy-check`. CI ejecuta pruebas y build antes de desplegar `main`. |
 | Cuentas de cliente por subdominio | **`users.role` + índice único compuesto `(tenant_id, email)` + `orders.customer_id`** | Permite que un mismo correo tenga cuentas independientes en distintas tiendas SaaS y garantiza que un cliente autenticado solo consulte pedidos propios (`customer_id = auth()->id()`), sin exponer datos de terceros en endpoints públicos. |
 | Recarga reproducible en vivo | **Migraciones + `DatabaseSeeder` idempotente** | Permite borrar toda la base y restaurar un estado de demostración completo (2 tiendas, dueños, clientes, productos y pedidos) con `php artisan migrate:fresh --seed`. |
-| Layout responsivo compartido | **`AppShell` + `Sidebar` + `BottomNav` (`components/layout/`)** | Centraliza el rail lateral de escritorio, la barra de navegación inferior móvil (`BottomNav`), hoja inferior de cuenta/tienda y header adaptable en componentes compartidos por Tienda Pública, Panel del Dueño y Consola Super Admin. |
+| Layout responsivo compartido | **`AppShell` + `Sidebar` (admin) y `BottomNav` (tienda pública)** | Centraliza el *drawer* móvil y rail lateral de escritorio en `AppShell` + `Sidebar` para Dueño y Super Admin, mientras la Tienda Pública ofrece navegación inferior tipo app (`BottomNav`) con vistas dedicadas de carrito y cuenta en móvil. |
 
 ---
 
@@ -154,6 +154,6 @@ pendiente ──> pagado ──> procesando ──> enviado (final)
 10. **Fase 13 — Producción AWS EC2, Caddy HTTPS, CI/CD y Correo Asíncrono**
     - Refactorizar frontend en `pages/` y `components/`, configurar `docker-compose.prod.yml` + `Caddyfile` (On-Demand TLS) + GitHub Actions (`ci.yml`, `deploy.yml`).
     - Agregar `OrderNotificationMail` (`Mailable`), pruebas unitarias en `tests/Unit/` (`OrderStatusTest`, `OrderServiceTest`), idioma `es` en producción e idempotencia del Super Admin en `DatabaseSeeder`.
-11. **Fase 14 — Diseño Responsivo, Navegación Inferior Móvil y Layout Modular**
-    - Extraer `AppShell`, `BottomNav` y unificar `Sidebar` en `frontend/src/components/layout/` junto a `TenantContextCard` en `components/tenant/`.
-    - Modularizar la Tienda Pública (`StorefrontHeader`, `ProductCard`, `CustomerAccountView`) con grilla móvil de 2 columnas, vistas dedicadas de carrito/cuenta en móvil y encuadre `object-contain` para logos.
+11. **Fase 14 — Diseño Responsivo, Navegación Móvil y Layout Modular**
+    - Extraer `AppShell` (*drawer* móvil + rail de escritorio) y unificar `Sidebar` en `frontend/src/components/layout/` junto a `TenantContextCard` en `components/tenant/` para Panel del Dueño y Super Admin.
+    - Modularizar la Tienda Pública (`BottomNav`, `StorefrontHeader`, `ProductCard`, `CustomerAccountView`) con navegación inferior móvil, grilla de 2 columnas, vistas dedicadas de carrito/cuenta y encuadre `object-contain` para logos.

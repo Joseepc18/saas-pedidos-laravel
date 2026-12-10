@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, getCustomerToken, setCustomerToken } from '../api/client'
+import BottomNav from '../components/layout/BottomNav'
 import CartPanel from '../components/storefront/CartPanel'
+import CustomerAccountView from '../components/storefront/CustomerAccountView'
 import CustomerAuthModal from '../components/storefront/CustomerAuthModal'
 import MyOrdersList from '../components/storefront/MyOrdersList'
 import ProductCard from '../components/storefront/ProductCard'
 import StorefrontHeader from '../components/storefront/StorefrontHeader'
-import { formatCurrency } from '../utils/formatters'
 import { getTenantHostLabel } from '../utils/tenantHost'
 
 export default function StorefrontPage({ slug }) {
@@ -82,6 +83,19 @@ export default function StorefrontPage({ slug }) {
         setCustomer(null)
       })
   }, [slug, loadMyOrders])
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)')
+    const handleViewportChange = (event) => {
+      if (event.matches) {
+        setTab((current) =>
+          current === 'cart' || current === 'account' ? 'shop' : current,
+        )
+      }
+    }
+    mediaQuery.addEventListener('change', handleViewportChange)
+    return () => mediaQuery.removeEventListener('change', handleViewportChange)
+  }, [])
 
   const products = store?.products || []
 
@@ -249,6 +263,75 @@ export default function StorefrontPage({ slug }) {
     )
   }
 
+  const openOrdersTab = () => {
+    if (!customer) {
+      setAuthModalMode('login')
+      return
+    }
+    setTab('orders')
+    loadMyOrders()
+  }
+
+  const storefrontBottomNavItems = [
+    {
+      id: 'shop',
+      label: 'Inicio',
+      icon: 'storefront',
+      active: tab === 'shop',
+      onClick: () => setTab('shop'),
+    },
+    {
+      id: 'cart',
+      label: 'Carrito',
+      icon: 'shopping_cart',
+      badge: cartCount,
+      active: tab === 'cart',
+      onClick: () => setTab('cart'),
+    },
+    {
+      id: 'orders',
+      label: 'Pedidos',
+      icon: 'receipt_long',
+      badge: customer ? myOrders.length : 0,
+      active: tab === 'orders',
+      onClick: openOrdersTab,
+    },
+    {
+      id: 'account',
+      label: customer ? 'Cuenta' : 'Entrar',
+      icon: 'person',
+      active: tab === 'account',
+      onClick: () => {
+        if (!customer) {
+          setAuthModalMode('login')
+          return
+        }
+        setTab('account')
+      },
+    },
+  ]
+
+  const cartPanelNode = (
+    <CartPanel
+      tenantName={store.tenant.name}
+      customer={customer}
+      cart={cart}
+      cartTotal={cartTotal}
+      paymentMethod={paymentMethod}
+      cardNumber={cardNumber}
+      submitting={submitting}
+      checkoutError={checkoutError}
+      lastCreatedOrder={lastCreatedOrder}
+      onUpdateQty={updateQty}
+      onRemoveItem={removeItem}
+      onPaymentMethodChange={setPaymentMethod}
+      onCardNumberChange={setCardNumber}
+      onOpenAuthModal={setAuthModalMode}
+      onGoToMyOrders={openOrdersTab}
+      onCheckout={handleCheckout}
+    />
+  )
+
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#111318] flex flex-col">
       <StorefrontHeader
@@ -256,23 +339,15 @@ export default function StorefrontPage({ slug }) {
         tab={tab}
         productsCount={products.length}
         ordersCount={myOrders.length}
-        cartCount={cartCount}
         customer={customer}
         onSelectShop={() => setTab('shop')}
-        onSelectOrders={() => {
-          if (!customer) {
-            setAuthModalMode('login')
-            return
-          }
-          setTab('orders')
-          loadMyOrders()
-        }}
+        onSelectOrders={openOrdersTab}
         onOpenAuth={setAuthModalMode}
         onLogout={handleCustomerLogout}
       />
 
-      <main className="max-w-[1380px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 pb-20 lg:pb-8">
-        {tab === 'shop' ? (
+      <main className="max-w-[1380px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 pb-24 lg:pb-8">
+        {tab === 'shop' && (
           <div className="grid grid-cols-1 lg:grid-cols-[65fr_35fr] gap-5 sm:gap-6 items-start">
             {/* Compact Catalog Grid */}
             <section className="space-y-3.5 sm:space-y-4">
@@ -320,29 +395,33 @@ export default function StorefrontPage({ slug }) {
               )}
             </section>
 
-            <CartPanel
-              tenantName={store.tenant.name}
-              customer={customer}
-              cart={cart}
-              cartTotal={cartTotal}
-              paymentMethod={paymentMethod}
-              cardNumber={cardNumber}
-              submitting={submitting}
-              checkoutError={checkoutError}
-              lastCreatedOrder={lastCreatedOrder}
-              onUpdateQty={updateQty}
-              onRemoveItem={removeItem}
-              onPaymentMethodChange={setPaymentMethod}
-              onCardNumberChange={setCardNumber}
-              onOpenAuthModal={setAuthModalMode}
-              onGoToMyOrders={() => {
-                setTab('orders')
-                loadMyOrders()
-              }}
-              onCheckout={handleCheckout}
-            />
+            {/* Desktop side-by-side CartPanel (>= lg) */}
+            <div className="hidden lg:block">{cartPanelNode}</div>
           </div>
-        ) : (
+        )}
+
+        {tab === 'cart' && (
+          <div className="max-w-xl mx-auto space-y-4">
+            <div className="flex items-center justify-between">
+              <h1 className="font-display text-lg font-bold text-[#111318]">
+                Tu Carrito
+              </h1>
+              <button
+                type="button"
+                onClick={() => setTab('shop')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">
+                  arrow_back
+                </span>
+                <span>Seguir comprando</span>
+              </button>
+            </div>
+            {cartPanelNode}
+          </div>
+        )}
+
+        {tab === 'orders' && (
           <MyOrdersList
             tenantName={store.tenant.name}
             orders={myOrders}
@@ -351,26 +430,23 @@ export default function StorefrontPage({ slug }) {
             onGoToShop={() => setTab('shop')}
           />
         )}
+
+        {tab === 'account' && customer && (
+          <CustomerAccountView
+            tenant={store.tenant}
+            customer={customer}
+            ordersCount={myOrders.length}
+            onGoToOrders={openOrdersTab}
+            onGoToShop={() => setTab('shop')}
+            onLogout={handleCustomerLogout}
+          />
+        )}
       </main>
 
-      {tab === 'shop' && cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-3 left-3 right-3 z-30">
-          <a
-            href="#storefront-cart"
-            className="w-full flex items-center justify-between px-4 py-3 rounded-[8px] bg-[#111318] text-white shadow-xl border border-[#232730] text-xs font-semibold"
-          >
-            <span className="inline-flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-blue-400">
-                shopping_cart
-              </span>
-              <span>Ver carrito ({cartCount} uds)</span>
-            </span>
-            <span className="font-mono text-sm font-bold tabular-nums">
-              {formatCurrency(cartTotal)}
-            </span>
-          </a>
-        </div>
-      )}
+      <BottomNav
+        items={storefrontBottomNavItems}
+        ariaLabel="Navegación de tienda"
+      />
 
       {authModalMode && (
         <CustomerAuthModal

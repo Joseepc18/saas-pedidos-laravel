@@ -133,7 +133,7 @@ export default function SuperAdminPage({ user, onLogout }) {
   return (
     <>
       <AppShell
-        renderSidebar={({ closeMobileMenu }) => (
+        sidebar={
           <Sidebar
             brandIcon="hub"
             brandBadge="Admin"
@@ -158,8 +158,88 @@ export default function SuperAdminPage({ user, onLogout }) {
             user={user}
             userIcon="admin_panel_settings"
             onLogout={onLogout}
-            onCloseMobile={closeMobileMenu}
           />
+        }
+        getBottomNavItems={({ mobileSheetOpen, closeMobileSheet, toggleMobileSheet }) => [
+          {
+            id: 'overview',
+            label: 'Resumen',
+            icon: 'dashboard',
+            active: !mobileSheetOpen && activeView === 'overview',
+            onClick: () => {
+              closeMobileSheet()
+              setActiveView('overview')
+            },
+          },
+          {
+            id: 'stores',
+            label: 'Tiendas',
+            icon: 'storefront',
+            badge: summary.total_tenants,
+            active: !mobileSheetOpen && activeView === 'stores',
+            onClick: () => {
+              closeMobileSheet()
+              setActiveView('stores')
+            },
+          },
+          {
+            id: 'new-store',
+            label: 'Nueva',
+            icon: 'add_circle',
+            active: false,
+            onClick: () => {
+              closeMobileSheet()
+              setShowCreateModal(true)
+            },
+          },
+          {
+            id: 'admin-sheet',
+            label: 'Cuenta',
+            icon: 'admin_panel_settings',
+            active: mobileSheetOpen,
+            onClick: toggleMobileSheet,
+          },
+        ]}
+        renderMobileSheet={({ closeMobileSheet }) => (
+          <>
+            <div className="p-3 rounded-[8px] bg-white/[0.04] border border-white/10 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                <span className="text-xs font-semibold text-white">
+                  Consola Central
+                </span>
+              </div>
+              <p className="font-mono text-[10px] text-zinc-400 truncate">
+                {getBaseDomain()}
+              </p>
+            </div>
+            <div className="pt-3 border-t border-white/10 space-y-3">
+              <div className="flex items-center gap-3 px-1">
+                <span className="material-symbols-outlined text-[26px] text-zinc-400 shrink-0">
+                  admin_panel_settings
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white truncate">
+                    {user?.name}
+                  </p>
+                  <p className="font-mono text-[11px] text-zinc-400 truncate">
+                    {user?.email}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileSheet()
+                  onLogout()
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-[6px] bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">logout</span>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </>
         )}
         headerLeading={
           <>
@@ -175,11 +255,10 @@ export default function SuperAdminPage({ user, onLogout }) {
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
-            <span className="hidden sm:inline">Nueva Tienda</span>
-            <span className="sm:hidden">Nueva</span>
+            <span>Nueva Tienda</span>
           </button>
         }
         searchValue={searchQuery}

@@ -97,7 +97,7 @@ export default function NewOrderModal({ products, onCreateOrder, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-4xl bg-white border border-[#E4E4DF] rounded-[8px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="px-6 py-4 border-b border-[#E4E4DF] flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#E4E4DF] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <h3 className="font-display font-bold text-lg text-[#111318]">
               Nuevo Pedido Manual
@@ -112,7 +112,7 @@ export default function NewOrderModal({ products, onCreateOrder, onClose }) {
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-[54fr_46fr] gap-6">
+        <div className="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-[54fr_46fr] gap-6">
           {/* Left: Product Picker */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">

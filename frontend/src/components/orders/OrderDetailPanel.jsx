@@ -128,9 +128,9 @@ export default function OrderDetailPanel({
 
       {/* Payment & Origin */}
       <div className="p-3 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] space-y-1.5 text-xs">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-[#5C606A]">Origen / Pago</span>
-          <span className="font-medium text-[#111318]">
+          <span className="font-medium text-[#111318] text-right">
             {order.source === 'tienda_publica' ? 'Tienda pública' : 'Panel dueño'} ·{' '}
             {order.payment_method === 'tarjeta_simulada'
               ? 'Tarjeta simulada'
@@ -138,9 +138,9 @@ export default function OrderDetailPanel({
           </span>
         </div>
         {order.payment_reference && (
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[#5C606A]">Referencia</span>
-            <span className="font-mono text-[11px] text-[#1D4ED8]">
+            <span className="font-mono text-[11px] text-[#1D4ED8] break-all">
               {order.payment_reference}
             </span>
           </div>
@@ -148,7 +148,7 @@ export default function OrderDetailPanel({
       </div>
 
       {/* Queue Notification Status */}
-      <div className="p-3 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] flex items-center justify-between gap-2">
+      <div className="p-3 rounded-[6px] bg-[#F7F7F4] border border-[#E4E4DF] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-[16px] text-[#5C606A]">
             notifications_active

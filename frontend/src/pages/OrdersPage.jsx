@@ -100,7 +100,7 @@ export default function OrdersPage({
         <button
           type="button"
           onClick={() => setShowNewOrderModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center self-start sm:self-auto gap-2 px-4 py-2.5 rounded-[8px] bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[18px]">add</span>
           <span>Nuevo Pedido</span>

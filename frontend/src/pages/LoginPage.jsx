@@ -33,7 +33,7 @@ export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
   return (
     <div className="min-h-screen w-full flex flex-col lg:flex-row font-sans antialiased text-[#111318] bg-[#F7F7F4]">
       {/* Panel Izquierdo (45%) */}
-      <aside className="w-full lg:w-[45%] bg-[#111318] text-white architectural-grid flex flex-col justify-between p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-[#232730]">
+      <aside className="w-full lg:w-[45%] bg-[#111318] text-white architectural-grid flex flex-col justify-between p-6 sm:p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-[#232730]">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-[6px] border border-white/20 bg-white/5 flex items-center justify-center">
@@ -61,8 +61,8 @@ export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
           </span>
         </div>
 
-        <div className="my-12 lg:my-0 max-w-md">
-          <h1 className="font-display text-3xl lg:text-[34px] font-semibold leading-[1.15] tracking-tight text-white mb-10">
+        <div className="my-8 lg:my-0 max-w-md">
+          <h1 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-semibold leading-[1.15] tracking-tight text-white mb-6 lg:mb-10">
             Gestiona tu tienda, inventario y pedidos desde un solo lugar
           </h1>
 
@@ -111,7 +111,7 @@ export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
           </div>
         </div>
 
-        <div className="pt-6 border-t border-white/10 flex items-center justify-between">
+        <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="relative flex h-2.5 w-2.5">
               {online && (
@@ -140,8 +140,8 @@ export default function LoginPage({ expectedSlug = null, onLoginSuccess }) {
       </aside>
 
       {/* Panel Derecho (55%) */}
-      <main className="w-full lg:w-[55%] bg-[#F7F7F4] flex items-center justify-center p-6 sm:p-10 lg:p-16">
-        <div className="w-full max-w-[440px] bg-white border border-[#E4E4DF] rounded-[8px] p-8 sm:p-10 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
+      <main className="w-full lg:w-[55%] bg-[#F7F7F4] flex items-center justify-center p-4 sm:p-10 lg:p-16">
+        <div className="w-full max-w-[440px] bg-white border border-[#E4E4DF] rounded-[8px] p-6 sm:p-10 shadow-[0_1px_2px_rgba(17,19,24,0.03)]">
           <div className="mb-6">
             {expectedSlug && (
               <span className="inline-block mb-2 font-mono text-[11px] px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#1D4ED8]">

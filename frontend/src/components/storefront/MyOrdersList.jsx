@@ -14,9 +14,9 @@ export default function MyOrdersList({
 }) {
   return (
     <section className="max-w-4xl mx-auto space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#111318]">
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-[#111318]">
             Mis Pedidos en {tenantName}
           </h1>
           <p className="text-sm text-[#5C606A]">
@@ -27,7 +27,7 @@ export default function MyOrdersList({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-white border border-[#E4E4DF] text-xs font-medium text-[#5C606A] hover:text-[#111318] cursor-pointer"
+          className="inline-flex items-center self-start sm:self-auto gap-1.5 px-3 py-1.5 rounded-[6px] bg-white border border-[#E4E4DF] text-xs font-medium text-[#5C606A] hover:text-[#111318] cursor-pointer shrink-0"
         >
           <span className={`material-symbols-outlined text-[16px] ${loading ? 'animate-spin' : ''}`}>
             refresh
@@ -88,7 +88,7 @@ export default function MyOrdersList({
                     Pedido cancelado.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                     {ORDER_FLOW_STEPS.map((step, idx) => (
                       <div
                         key={step}
@@ -110,22 +110,22 @@ export default function MyOrdersList({
                   {(order.items || []).map((it) => (
                     <div
                       key={it.id}
-                      className="px-3 py-2 flex items-center justify-between text-xs"
+                      className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
                     >
-                      <span>
+                      <span className="min-w-0 break-words">
                         <strong>{it.product_name}</strong>{' '}
                         <span className="font-mono text-[#5C606A]">
                           ({it.product_sku}) ×{it.quantity}
                         </span>
                       </span>
-                      <span className="font-mono font-medium tabular-nums">
+                      <span className="font-mono font-medium tabular-nums shrink-0">
                         {formatCurrency(it.subtotal)}
                       </span>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[#5C606A]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C606A]">
                   <span>
                     Método:{' '}
                     <strong>

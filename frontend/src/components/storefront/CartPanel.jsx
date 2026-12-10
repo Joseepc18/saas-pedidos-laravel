@@ -19,7 +19,10 @@ export default function CartPanel({
   onCheckout,
 }) {
   return (
-    <aside className="bg-white border border-[#E4E4DF] rounded-[8px] p-5 space-y-5 sticky top-24">
+    <aside
+      id="storefront-cart"
+      className="bg-white border border-[#E4E4DF] rounded-[8px] p-4 sm:p-5 space-y-5 lg:sticky lg:top-24 scroll-mt-24"
+    >
       <div className="flex items-center justify-between border-b border-[#E4E4DF] pb-4">
         <div>
           <h2 className="font-display font-bold text-lg text-[#111318]">
@@ -131,17 +134,17 @@ export default function CartPanel({
 
       {/* Account Identity Banner */}
       {customer ? (
-        <div className="p-3 rounded-[6px] bg-blue-50/50 border border-blue-200/80 flex items-center justify-between text-xs">
-          <div>
+        <div className="p-3 rounded-[6px] bg-blue-50/50 border border-blue-200/80 flex items-center justify-between gap-2 text-xs">
+          <div className="min-w-0">
             <span className="text-[#5C606A]">Comprando como</span>
-            <p className="font-semibold text-[#111318]">
+            <p className="font-semibold text-[#111318] break-words">
               {customer.name}{' '}
-              <span className="font-mono font-normal text-[#5C606A]">
+              <span className="font-mono font-normal text-[#5C606A] break-all">
                 ({customer.email})
               </span>
             </p>
           </div>
-          <span className="material-symbols-outlined text-[18px] text-[#1D4ED8]">
+          <span className="material-symbols-outlined text-[18px] text-[#1D4ED8] shrink-0">
             verified_user
           </span>
         </div>
@@ -176,7 +179,7 @@ export default function CartPanel({
           <span className="block text-xs font-medium text-[#5C606A]">
             Método de pago
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => onPaymentMethodChange('tarjeta_simulada')}

@@ -51,7 +51,7 @@ export default function TenantAccessModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg bg-white border border-[#E4E4DF] rounded-[8px] p-6 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-lg bg-white border border-[#E4E4DF] rounded-[8px] p-5 sm:p-6 space-y-5 shadow-xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 border-b border-[#E4E4DF] pb-3">
           <div className="flex items-center gap-3">
             <div

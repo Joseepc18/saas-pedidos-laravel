@@ -101,7 +101,6 @@ Perfil por defecto (`compose.yaml`): API Laravel, worker de colas, PostgreSQL y 
 ```bash
 git clone https://github.com/Joseepc18/saas-pedidos-laravel.git
 cd saas-pedidos-laravel
-git switch chore/docker-hardening   # rama del trabajo, hasta que se fusione a main
 cp .env.example .env                # PowerShell: Copy-Item .env.example .env
 docker compose up -d --build
 docker compose ps                   # esperar estado healthy en db, redis, api, worker y web

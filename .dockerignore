@@ -1,11 +1,36 @@
+# VCS y CI
 .git
 .github
+
+# Secretos y entorno (nunca dentro de la imagen)
 .env
-.env.prod
-backend/vendor
+.env.*
+!.env.example
 backend/.env
-backend/bootstrap/cache/*.php
-backend/storage/logs/*.log
-frontend/node_modules
-frontend/dist
+backend/.env.*
 frontend/.env
+
+# Dependencias y artefactos que se regeneran en el build
+backend/vendor
+backend/node_modules
+backend/tests
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+backend/public/hot
+backend/public/build
+backend/.phpunit.cache
+backend/.phpunit.result.cache
+
+# Docker y metadatos que no forman parte del runtime
+Dockerfile
+compose*.yaml
+docker-compose*.yml
+docker/pgadmin
+docker/scripts
+**/*.md
+**/.DS_Store
+**/Thumbs.db
+*.log

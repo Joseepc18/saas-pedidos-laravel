@@ -7,7 +7,7 @@ Sistema SaaS multitenant de arquitectura desacoplada para la gestión de inventa
 - **Backend:** Laravel 13 (PHP 8.4) — API RESTful JSON + Laravel Sanctum + Queues + Mail
 - **Base de datos:** PostgreSQL 16
 - **Frontend:** React + Vite + Tailwind CSS (SPA desacoplada)
-- **Infraestructura:** Docker & Docker Compose (desarrollo) · AWS EC2 + Caddy HTTPS On-Demand TLS + GitHub Actions CI/CD (producción)
+- **Infraestructura:** Docker & Docker Compose (perfil endurecido y perfil de desarrollo) · GitHub Actions (CI de pruebas)
 
 ## Características principales
 
@@ -19,34 +19,29 @@ Sistema SaaS multitenant de arquitectura desacoplada para la gestión de inventa
 - **Máquina de estados:** Control estricto de transiciones (`pendiente → pagado → procesando → enviado`, y `cancelado` con devolución de stock).
 - **Procesamiento asíncrono:** Notificaciones por correo (`OrderNotificationMail`) y registro en log procesadas en segundo plano por un worker de Laravel Queues sobre PostgreSQL (`afterCommit()`).
 - **Reproducibilidad total:** Migraciones con rollback y seeders idempotentes para recrear la base de datos y los datos de prueba con un solo comando.
-- **Despliegue continuo y HTTPS por subdominio:** Pipeline CI/CD en GitHub Actions y proxy inverso Caddy con certificados TLS automáticos bajo demanda (`*.techorders.codework-studio.com`).
+- **Integración continua:** Pipeline en GitHub Actions que ejecuta PHPUnit y el build de React en cada push y Pull Request.
 
 ## Estructura del repositorio
 
 ```text
 saas-pedidos-laravel/
 ├── .github/workflows/
-│   ├── ci.yml                # Pruebas PHPUnit (Unit + Feature) y build React
-│   └── deploy.yml            # Despliegue automático a AWS EC2 tras pasar CI
+│   └── ci.yml                # Pruebas PHPUnit (Unit + Feature) y build React
 ├── compose.yaml              # Perfil endurecido: web, api, worker, db y redis
 ├── compose.dev.yaml          # Desarrollo: backend, queue, frontend, db y pgadmin
-├── docker-compose.prod.yml   # Producción: db, backend, queue y caddy (HTTPS)
 ├── Dockerfile                # Multi-etapa (builder / app / web), sin root
 ├── .env.example              # Plantilla de variables del perfil endurecido
-├── .env.prod.example         # Plantilla de variables de entorno para producción
 ├── docker/
+│   ├── app/                  # php.ini, php-fpm, entrypoint y healthcheck de la imagen endurecida
 │   ├── backend/
 │   │   ├── Dockerfile        # PHP 8.4 + extensiones PostgreSQL + Composer (dev)
-│   │   ├── Dockerfile.prod   # Imagen optimizada de producción
-│   │   ├── entrypoint.sh     # Arranque dev (env, vendor, migrate --seed)
-│   │   └── entrypoint.prod.sh# Arranque prod (migrate --seed, caches)
-│   ├── caddy/
-│   │   ├── Dockerfile.prod   # Build multi-stage React + Caddy 2
-│   │   └── Caddyfile         # Proxy inverso + On-Demand TLS por subdominio
+│   │   └── entrypoint.sh     # Arranque dev (env, vendor, migrate --seed)
+│   ├── nginx/
+│   │   └── default.conf      # nginx sin privilegios (FastCGI hacia php-fpm)
 │   ├── pgadmin/
 │   │   └── servers.json      # Servidor PostgreSQL preconfigurado en pgAdmin
 │   └── scripts/
-│       └── setup-ec2.sh      # Aprovisionamiento inicial del servidor EC2
+│       └── e2e-smoke.sh      # Prueba E2E del stack desplegado
 ├── backend/                  # API RESTful en Laravel 13
 ├── frontend/                 # Cliente SPA en React + Vite (pages/components)
 ├── docs/
@@ -146,14 +141,6 @@ Al iniciar, el contenedor `backend` configura `.env`, instala dependencias si fa
 - **Tienda pública por subdominio (Clientes):** `http://{slug}.localhost:5173/` *(ej. `http://tienda-norte.localhost:5173/`, `http://tienda-sur.localhost:5173/`)*
 - **Backend API (Laravel):** `http://localhost:8000/api`
 - **pgAdmin 4 (PostgreSQL):** `http://localhost:5050` *(servidor preconfigurado `SaaS Pedidos (PostgreSQL 16)`, contraseña BD: `secret`)*
-
-## Despliegue en producción (AWS EC2 + Caddy HTTPS + CI/CD)
-
-La aplicación está preparada para producción mediante `docker-compose.prod.yml` y Caddy con **On-Demand TLS** (emisión automática de certificados Let's Encrypt por cada subdominio activo validado en `/api/internal/caddy-check`):
-
-1. **DNS:** registros `A` apuntando a la IP del servidor para el dominio base y wildcard (`techorders.<dominio>` y `*.techorders.<dominio>`).
-2. **Entorno:** copiar `.env.prod.example` a `.env.prod` en el servidor y definir `APP_KEY`, `DB_PASSWORD`, `APP_BASE_DOMAIN`, `CADDY_EMAIL` y opcionalmente `MAIL_MAILER=smtp` con credenciales SMTP (por defecto usa `MAIL_MAILER=log`).
-3. **CI/CD:** cada push o Pull Request ejecuta `.github/workflows/ci.yml` (PHPUnit + Vite build). Al fusionar en `main`, `.github/workflows/deploy.yml` reconstruye y reinicia el stack en EC2 vía SSH.
 
 ## Borrar datos y recargar desde cero
 

@@ -104,6 +104,7 @@ cd saas-pedidos-laravel
 cp .env.example .env                # PowerShell: Copy-Item .env.example .env
 docker compose up -d --build
 docker compose ps                   # esperar estado healthy en db, redis, api, worker y web
+sh docker/scripts/e2e-smoke.sh      # prueba E2E: login, POST /api/orders, PUT /api/orders/{id}/status
 ```
 
 `.env.example` trae valores de **demo** para validar en local (`APP_KEY`, contraseñas de BD y Redis). Para cualquier otro entorno, cámbialos antes de levantar. El archivo `.env` real nunca se versiona.

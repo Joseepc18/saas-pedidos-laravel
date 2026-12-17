@@ -34,3 +34,5 @@ docker/scripts
 **/.DS_Store
 **/Thumbs.db
 *.log
+frontend
+docs
